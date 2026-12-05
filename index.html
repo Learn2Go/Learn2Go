@@ -101,6 +101,12 @@ input,textarea,select{border-width:1.5px}
 .timer b{display:inline-block;min-width:2.6rem;text-align:center;font-size:1.6rem}.timer b.low{color:var(--bad)}.test{user-select:none;-webkit-user-select:none}
 .cols{display:flex;gap:.4rem;align-items:flex-end;min-height:130px}.col{flex:1;text-align:center;font-size:.7rem;max-width:3rem}.col i{display:block;background:#C9A24B;border-radius:6px 6px 0 0}.col i.low{background:var(--bad)}
 #toast{position:fixed;bottom:1rem;inset-inline:1rem;z-index:60}
+.steps{display:flex;gap:.4rem;overflow-x:auto;padding:.5rem 0;position:sticky;top:0;background:var(--card);z-index:5;margin-top:.5rem}.steps .chip{white-space:nowrap}
+.btn.big{display:block;width:100%;border-radius:16px;font-size:1.15rem;padding:.8rem}
+.esec{border:1px solid var(--bd);border-radius:12px;padding:.6rem .8rem;margin-top:.6rem}.esec>summary{cursor:pointer;font-weight:700}.esec[open]>summary{margin-bottom:.6rem}
+.savebar{position:sticky;bottom:0;background:var(--card);padding:.6rem 0;margin-top:.6rem;z-index:5}
+.sheet td select{margin:0}
+#conflict{position:fixed;inset-inline:.8rem;bottom:.8rem;z-index:70;background:#fff;color:#0F1B3D;border:2px solid #be123c;border-radius:14px;padding:1rem;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.3)}
 </style>
 </head>
 <body>
@@ -580,8 +586,8 @@ function openSessionPack(no){
   const s=getSess(no);
   if(!s||!isPubSess(s)||!isOpenSess(s))return;
   if(!S.u){S.pend={st:S.st,gr:S.gr,term:S.term,openSessNo:no};return go('login')}
-  S.openSessNo=no;S.qm=false;S.qi=0;S.res=[];S.fb=null;S.hide=false;S.previewPdf=null;
-  render();
+  S.openSessNo=no;S.qm=false;S.step=0;S.hide=false;
+  render();window.scrollTo(0,0);
 }
 
 function grade1PrepTerm1Tab(){
@@ -597,10 +603,6 @@ function grade1PrepTerm1Tab(){
   const doneN=DB.sessions60.filter(x=>x.done).length;
   return `<div class="card">
     <div class="row"><div><h3 style="margin:0">حصص المنهج الكاملة — الصف الأول الإعدادي (الترم الأول)</h3><span class="muted">كل محتوى الحصة والصور والـ PDF والواجب والاختبار داخل الحصة نفسها · 60 حصة على 20 أسبوعًا</span></div><span class="tag ok">تم إنجاز ${doneN} / 60</span></div>
-    ${session90Box(false)}
-    <details style="margin-top:.5rem"><summary style="cursor:pointer;font-weight:700">📌 ملاحظات تقسيم الخطة والاحتياطي</summary>
-      <ul style="margin:.4rem 0 0;padding-inline-start:1.2rem">${PLAN_NOTES.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
-    </details>
   </div>
   <div class="card" style="margin-top:1rem">
     <div class="row" style="gap:.5rem;justify-content:flex-start">
@@ -646,7 +648,7 @@ function grade1PrepTerm1Tab(){
                 <span class="tag">حصة ${s.no}</span>
                 <span class="muted" style="font-size:.86rem">أسبوع ${s.week}${s.date?' · '+esc(s.date):''}</span>
                 ${s.done?'<span class="tag done">✓ تم</span>':''}
-                ${rich?'<span class="tag ok">محتوى متكامل</span>':''}
+                ${S.u&&(getP().fin||{})[skey(s.no)]?'<span class="tag ok">✓ أنهيتها</span>':(rich?'<span class="tag">جديد</span>':'')}
                 <div style="font-weight:700;margin-top:.2rem" dir="auto">${esc(s.title)}</div>
                 ${s.notes?`<div class="muted" style="font-size:.86rem">📝 ${esc(s.notes)}</div>`:''}
               </div>
@@ -663,17 +665,10 @@ function grade1PrepTerm1Tab(){
 }
 
 function grade(){
+  if(S.openSessNo&&S.u)return lessonPage();
   const s=STAGES[S.st];
   return `<p class="crumb"><a onclick="go('home')">الرئيسية</a> ‹ <a onclick="go('stage')">${s.n}</a> ‹ ${s.g[S.gr]}</p><h2>${s.g[S.gr]}</h2>${termTabs()}
   ${curPlan()===OLDPLAN?grade1PrepTerm1Tab():planView()}`;
-}
-
-function login(){
-  return `<div class="card" style="max-width:420px;margin:2rem auto"><h2 style="margin-top:0">دخول الطالب</h2>
-  <label>كود أو رقم الطالب<input id="uid" autocomplete="username" placeholder="مثال: L2G-1P-001"></label>
-  <label>كلمة السر<input id="pw" type="password" autocomplete="current-password"></label>
-  <p style="color:var(--bad);margin:0 0 .6rem">${S.err}</p><button class="btn pri" onclick="doLogin()">دخول</button>
-  </div>`;
 }
 
 function dash(){
@@ -770,25 +765,6 @@ const PA={
   quiz:s=>lines(s).map(l=>{const c=cells(l),sk=c.pop(),a=(+c.pop())-1,q=c.shift();return {q:q||'',o:c,a,s:sk||'general'}}).filter(x=>x.q&&x.o.length>=2&&x.a>=0&&x.a<x.o.length)
 };
 
-function addSessPdfByLink(no){
-  const s=getSess(no);if(!s)return;
-  const name=$$v('pdf_link_name').trim()||'ملف PDF للطالب';
-  const url=safePdfSrc($$v('pdf_link_url').trim());
-  if(!url){S.aerr='أدخل رابط PDF صحيحاً يبدأ بـ https://';return render()}
-  const pk=normalizePack(s.pack,s.title);
-  pk.pdfs.push({id:rid(),name,url,sizeLabel:'رابط خارجي'});
-  s.pack=pk;
-  S.aerr='';rs();
-}
-
-function removeSessPdf(no, pdfIdx){
-  const s=getSess(no);if(!s)return;
-  const pk=normalizePack(s.pack,s.title);
-  pk.pdfs.splice(pdfIdx,1);
-  s.pack=pk;
-  rs();
-}
-
 function handleWordPicUpload(targetId, inputEl){
   if(!inputEl||!inputEl.files||!inputEl.files[0])return;
   const f=inputEl.files[0];
@@ -851,6 +827,7 @@ function sessionInlineEditor(s){
       <label>الحالة<br><select id="se_st"><option value="pub" ${isPubSess(s)?'selected':''}>منشور</option><option value="draft" ${isPubSess(s)?'':'selected'}>مخفي / مسودة</option></select></label>
       <label>موعد فتح الحصة (اختياري — يفتح قبله بساعتين)<input type="datetime-local" id="se_at" value="${toIn(s.at)}"></label>
     </div>
+    <details class="esec" open><summary>📄 الشرح وملفات PDF</summary>
     ${ta('se_cc_sum','محتوى الطالب — ملخص الحصة',pk.summary,'وصف مختصر لمحتوى الطالب داخل الحصة بدون أسئلة تقييم',2,'auto')}
     ${ta('se_cc_diag','محتوى الطالب — مخططات توضيحية',pk.diagrams.join('\n'),'سطر لكل مخطط نصي/رمزي',2,'auto')}
     ${ta('se_cc_vis','محتوى الطالب — مقترحات الصور والبطاقات',pk.visuals.join('\n'),'سطر لكل مقترح صورة أو بطاقة بصرية [صورة توضيحية: ...]',2,'auto')}
@@ -864,25 +841,30 @@ function sessionInlineEditor(s){
         <label>عنوان ملف PDF<input id="pdf_link_name" placeholder="مثال: ملخص الحصة PDF"></label>
         <label>أو رابط PDF مباشر (https://...)<input id="pdf_link_url" dir="ltr" placeholder="https://.../file.pdf"></label>
       </div>
-      <p style="color:var(--bad);margin:.2rem 0">${S.aerr}</p>
-      <button class="btn alt" onclick="addSessPdfByLink(${s.no})">إضافة رابط PDF</button>
-      ${pk.pdfs.length?`<div style="margin-top:.6rem">${pk.pdfs.map((p,i)=>`<div class="row srow"><span>📄 <b>${esc(p.name)}</b> ${p.sizeLabel?`<span class="muted">(${esc(p.sizeLabel)})</span>`:''}</span><button class="chip" onclick="removeSessPdf(${s.no},${i})">حذف الملف</button></div>`).join('')}</div>`:'<div class="muted" style="margin-top:.4rem;font-size:.88rem">لم تُرفع ملفات PDF لهذه الحصة بعد.</div>'}
+      <p id="pdferr" style="color:var(--bad);margin:.2rem 0">${S.aerr}</p>
+      <button type="button" class="btn alt" onclick="addSessPdfByLink(${s.no})">إضافة رابط PDF</button>
+      <div id="pdflist" style="margin-top:.6rem">${pdfRows(s.no,pk.pdfs)}</div>
     </div>
-
+    </details><details class="esec"><summary>✍️ التاسك الكتابي والتحدث</summary>
     ${ta('se_hw_wr','✍️ التاسك الكتابي (السؤال المطلوب)',pk.homework.written,'يكتب الطالب إجابته ويسلّمها داخل المنصة',2,'auto')}
     ${ta('se_hw_vp','🎙️ أسئلة تاسك التحدث',pk.homework.voicePrompt,'سؤال في كل سطر. يرسل الطالب التسجيل على واتساب',2,'auto')}
     ${ta('se_hw_vs','نموذج استرشادي للتحدث الصوتي (Voice Sample)',pk.homework.voiceSample,'نموذج إنجليزي يقرأه أو يستمع إليه الطالب',2,'ltr')}
 
+    </details><details class="esec"><summary>📚 الكلمات</summary>
     ${ta('se_out','Learning outcomes (الأهداف)',pk.out.join('\n'),'سطر لكل هدف',2)}
+    <details class="note" style="margin:.5rem 0"><summary><b>📋 لصق قائمة كلمات مرة واحدة</b></summary><p class="muted">كلمة في كل سطر: <span dir="ltr">word | المعنى | definition</span> (المعنى والتعريف اختياريان)</p><textarea id="bulkw" rows="5" dir="auto"></textarea><button type="button" class="btn alt" onclick="pasteWords()">إضافة الكلمات</button> <span id="bulkmsg" class="muted"></span></details>
     ${vocabEditor(pk.vocab)}
+    </details><details class="esec"><summary>🎮 التدريبات والإضافات</summary>
     ${tasksEditor(pk)}
     ${ta('se_defs','Definitions (التعريفات)',TX.defs(pk.defs),'term | English definition | بالعربي',3)}
     ${ta('se_gram','Grammar note (القواعد)',pk.gram,'نص حر (أسطر متعددة)',3,'auto')}
     ${ta('se_media','Media / worksheets (روابط يوتيوب أو صوت أو أنشطة)',TX.media(pk.media),'type | https://link | label (type: youtube, audio, link)',2)}
+    </details><details class="esec"><summary>⏱️ الاختبار</summary>
     ${ta('se_quiz','Quiz (اختبار الحصة)',TX.quiz(pk.quiz),'سؤال | خيار1 | خيار2 | خيار3 | رقم الإجابة الصحيحة | المهارة',5)}
     <label><b>⏱️ مدة كل سؤال بالثواني</b><input id="se_qsec" type="number" min="5" max="600" value="${pk.qsec}"></label>
+    </details>
 
-    <div style="margin-top:.5rem">
+    <div class="savebar">
       <button class="btn pri" onclick="saveSessPack(${s.no})">حفظ محتوى الحصة</button>
       <button class="btn" onclick="S.editSessNo=null;S.aerr='';render()">إلغاء</button>
     </div>
@@ -1195,14 +1177,6 @@ async function bulkAdd(){
   else CL.msg+=` (أضيف ${done} من ${names.length})`;
   CL.made=out.join('\n');rs();
 }
-function nextCard(){
-  if(!S.u)return '';
-  const p=getP();
-  const todo=planKeys(DB.users[S.u].g).flatMap(k=>planList(k).filter(x=>isPubSess(x)&&isOpenSess(x)&&x.pack.quiz.length&&!p.done[skey(x.no,k)]).map(x=>({no:x.no,k})));
-  const btn=(x,c)=>{const [st,gr,t]=x.k.split('-');return `<button class="${c}" onclick="go('grade',{st:'${st}',gr:${gr},term:${t.slice(1)},openSessNo:${x.no},qm:false})">حصة ${x.no}</button>`};
-  return `<div class="card" style="margin-top:1rem"><h3>المطلوب منك</h3>${todo.length?`<p>كمّل من هنا: ${btn(todo[0],'btn pri')}</p>${todo.length>1?`<p class="muted">اختبارات لم تحلها: ${todo.length}</p>${todo.slice(1,6).map(x=>btn(x,'chip')).join(' ')}`:''}`:'<p>لا يوجد اختبارات مطلوبة الآن 🎉</p>'}<p class="muted">حضورك: ${attLine(S.u)}</p></div>`;
-}
-
 // ===== grades and terms =====
 const OLDPLAN='prep-0-t1';
 const curPlan=()=>S.v==='admin'?(S.aplan||OLDPLAN):S.st+'-'+S.gr+'-t'+(S.term||1);
@@ -1214,7 +1188,7 @@ function setTerm(t){Object.assign(S,{term:t,openSessNo:null,qm:false,previewPdf:
 const termTabs=()=>`<div class="tabs">${[1,2].map(t=>`<button class="chip ${(S.term||1)===t?'on':''}" onclick="setTerm(${t})">${t===1?'الترم الأول':'الترم الثاني'}</button>`).join('')}</div>`;
 function planView(){
   const L=planList(curPlan()).filter(isPubSess);
-  return L.map(s=>{const open=S.openSessNo===s.no;return `<div class="card" style="margin-top:.8rem"><div class="row"><div><span class="tag">حصة ${s.no}</span> <b dir="auto">${esc(s.title)}</b></div>
+  return L.map(s=>{const open=S.openSessNo===s.no;return `<div class="card" style="margin-top:.8rem"><div class="row"><div><span class="tag">حصة ${s.no}</span> <b dir="auto">${esc(s.title)}</b> ${S.u&&(getP().fin||{})[skey(s.no)]?'<span class="tag ok">✓ أنهيتها</span>':''}</div>
     ${isOpenSess(s)?`<button class="btn ${open?'alt':'pri'}" onclick="${open?'S.openSessNo=null;S.previewPdf=null;render()':'openSessionPack('+s.no+')'}">${open?'إخفاء':'فتح الحصة'}</button>`:`<button class="btn" disabled>🔒 تفتح بعد ${leftSess(s)}</button>`}</div>${open?renderSessionFullPack(s):''}</div>`}).join('')||'<div class="card">لم تُضف دروس لهذا الترم بعد.</div>';
 }
 function setAPlan(k){Object.assign(S,{aplan:k,editSessNo:null,aerr:''});render()}
@@ -1340,7 +1314,7 @@ function render(){
   nav();foot();
   if(S.v==='dash'&&!S.u)S.v='login';
   const V={home,board,stage,grade,login,dash,style,admin};
-  $('#app').innerHTML=(S.v==='admin'||S.v==='home'||S.v==='board'||(S.v==='dash'&&DB.settings.showDashAnn)?'':banner())+V[S.v]();
+  $('#app').innerHTML=(S.v==='admin'||S.v==='home'||S.v==='board'||(S.v==='grade'&&S.openSessNo&&S.u)||(S.v==='dash'&&DB.settings.showDashAnn)?'':banner())+V[S.v]();
   popup();
 }
 
@@ -1385,7 +1359,7 @@ function sheetRow(k){
     <td><input type="number" min="0" inputmode="numeric" aria-label="قيمة الاشتراك" value="${p.due||''}" onchange="setPay('${k}','due',this.value)"></td>
     <td><input type="number" min="0" inputmode="numeric" aria-label="المدفوع" value="${p.paid||''}" onchange="setPay('${k}','paid',this.value)"></td>
     <td class="nw"><span class="tag ${PST[p.st][1]}">${PST[p.st][0]}</span>${p.due&&p.st!=='full'?` <button class="chip" onclick="setPay('${k}','paid',${p.due})">سدد الكل</button>`:''}${p.paid&&p.d?`<br><span class="muted">${fd(p.d)}</span>`:''}</td>
-    <td class="nw"><input class="ph" dir="ltr" inputmode="tel" aria-label="واتساب ولي الأمر" placeholder="201..." value="${esc(u.ph||'')}" onchange="DB.users['${k}'].ph=this.value.replace(/\\D/g,'');save()"> <button class="chip" onclick="sendReport('${k}')">📲 تقرير</button></td></tr>`;
+    <td class="nw"><input class="ph" dir="ltr" inputmode="tel" aria-label="واتساب ولي الأمر" placeholder="201..." value="${esc(u.ph||'')}" onchange="DB.users['${k}'].ph=this.value.replace(/\\D/g,'');save()"> <select id="msg_${k}" aria-label="نوع الرسالة">${Object.keys(MSGS).map(t=>`<option value="${t}" ${S.msgType===t?'selected':''}>${MSGS[t]}</option>`).join('')}</select> <button class="chip" onclick="sendMsg('${k}')">📲 إرسال</button></td></tr>`;
 }
 function refreshRow(k){
   const r=document.querySelector(`tr[data-r="${k}"]`);if(r){const t=document.createElement('tbody');t.innerHTML=sheetRow(k);r.replaceWith(t.firstElementChild)}
@@ -1537,7 +1511,6 @@ function reportText(k){
     ...e.notes.filter(n=>n.vis&&n.text).slice(-2).map(n=>`ملاحظة: ${n.text}`),'Learn 2 Go Academy'].join('\n');
 }
 const openWa=(ph,text)=>window.open(`https://wa.me/${ph}?text=${encodeURIComponent(text)}`,'_blank','noopener');
-function sendReport(k){const ph=(DB.users[k].ph||'').replace(/\D/g,'');if(!ph){alert('اكتب رقم واتساب ولي الأمر بالصيغة الدولية (مثال: 2010...).');return}openWa(ph,reportText(k))}
 function shareReport(){openWa('',reportText(S.u))}
 function myRecord(){
   const k=S.u,u=DB.users[k],e=ev(k),s=attStat(e),m=today().slice(0,7),p=payInfo(k,m),L=exList(k);
@@ -1678,43 +1651,7 @@ function pdfListHtml(pdfs){
   return `<div class="card" style="margin-top:.85rem"><h3>📄 المحتوى التعليمي (PDF)</h3>${L.map(p=>`<div class="srow row"><span dir="auto"><b>${esc(p.name)}</b> <span class="muted">${esc(p.sizeLabel||'')}</span></span>
     ${/^m:/.test(p.url)?`<button class="btn alt" data-u="${esc(p.url)}" data-n="${esc(p.name)}" onclick="openPdf(this,this.dataset.u,this.dataset.n)">تحميل</button>`:`<a class="btn alt" style="text-decoration:none" href="${esc(p.url)}" ${/^data:/.test(p.url)?`download="${esc(p.name)}.pdf"`:''} target="_blank" rel="noopener">فتح</a>`}</div>`).join('')}</div>`;
 }
-async function handleSessPdfUpload(no,input){
-  const s=getSess(no);if(!s||!input.files)return;
-  const files=[...input.files];S.aerr='';
-  for(const f of files){
-    if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf')continue;
-    if(f.size>MAXPDF){S.aerr='الملف «'+f.name+'» أكبر من 1.5 ميجا. ارفعه على Google Drive وأضف رابطه.';continue}
-    try{
-      const data=(await readURL(f)).replace(/^data:[^;,]*/,'data:application/pdf');
-      const id=await putMedia(data);
-      s.pack.pdfs.push({id:rid(),name:f.name.replace(/\.pdf$/i,''),url:'m:'+id,sizeLabel:Math.ceil(f.size/1024)+' KB'});
-    }catch(e){S.aerr='تعذر رفع الملف: '+(e.code||e.message)}
-  }
-  rs();
-}
-
 // ---- lesson page ----
-function renderSessionFullPack(s){
-  const p=normalizePack(s.pack,s.title);
-  if(S.qm&&p.quiz.length)return `<div class="sess-pack">${quizView(s,p)}</div>`;
-  stopTick();
-  const sec=(t,b)=>b?`<div class="card" style="margin-top:.85rem"><h3>${t}</h3>${b}</div>`:'';
-  const links=p.media.filter(m=>safe(m.u)&&(m.k||'').toLowerCase()!=='pdf');
-  const words=p.vocab.filter(v=>v.w).length?p.vocab:p.audioScript.map(x=>({w:x.w,a:x.a,x:x.ex,img:x.img}));
-  const body=[
-    sec('ملخص الحصة',(p.summary?`<p dir="auto">${esc(p.summary)}</p>`:'')+p.diagrams.map(d=>`<div class="note" dir="auto" style="margin-top:.35rem">${esc(d)}</div>`).join('')),
-    pdfListHtml(p.pdfs),
-    sec('📚 الكلمات المستهدفة',words.length?vocabView(words):''),
-    sec('Learning outcomes',p.out.map(x=>`<p dir="ltr" style="margin:.2rem 0">✔ ${esc(x)}</p>`).join('')),
-    sec('Definitions',p.defs.map(d=>`<div class="srow"><b class="en" dir="ltr">${esc(d.t)}</b> <button class="chip" data-t="${esc(d.t+'. '+d.d)}" onclick="say(this.dataset.t)">🔊</button><div dir="ltr">${esc(d.d)}</div><div class="muted">${esc(d.a)}</div></div>`).join('')),
-    sec('القواعد',p.gram?`<div dir="auto" style="white-space:pre-wrap">${esc(p.gram)}</div>`:''),
-    sec('روابط',links.map(m=>`<a class="btn alt" style="display:inline-block;margin:.2rem;text-decoration:none" href="${esc(safe(m.u))}" target="_blank" rel="noopener">🔗 ${esc(m.l||m.u)}</a>`).join('')),
-    activitiesView(p),testCard(s,p),tasksCards(s,p)
-  ].join('');
-  return `<div class="sess-pack"><div class="row"><div><span class="tag">حصة ${s.no}</span> <b dir="auto">${esc(s.title)}</b></div><button class="chip" onclick="S.openSessNo=null;render()">إغلاق الحصة</button></div>
-    ${s.notes?`<div class="note" style="margin-top:.6rem" dir="auto">📝 ${esc(s.notes)}</div>`:''}${body.trim()?body:'<div class="note" style="margin-top:.6rem">سيتم إضافة محتوى هذه الحصة قريبًا.</div>'}</div>`;
-}
-
 // ---- teacher: submissions ----
 function submissions(){
   const out=[];
@@ -1772,6 +1709,124 @@ function statsView(){
     ${items.slice().reverse().slice(0,15).map(x=>`<div class="srow row"><span dir="auto">${x.type} · ${esc(lessonName(x.key))}</span><b>${x.txt}</b></div>`).join('')}`:'<p class="muted">ستظهر درجاتك هنا بعد أول اختبار أو تاسك.</p>'}</div>`;
 }
 
+
+// ===== smoother use: easy login, lesson steps, continue button, editor, parent messages =====
+const latin=v=>String(v||'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-0x6F0).replace(/[‎‏‪-‮⁦-⁩]/g,'').trim();
+function togglePw(){const e=document.getElementById('pw');e.type=e.type==='password'?'text':'password';document.getElementById('eye').textContent=e.type==='password'?'👁️ إظهار كلمة السر':'🙈 إخفاء كلمة السر'}
+function login(){
+  return `<div class="card" style="max-width:420px;margin:2rem auto"><h2 style="margin-top:0">دخول الطالب</h2>
+  <form onsubmit="event.preventDefault();doLogin()">
+  <label>كود الطالب<input id="uid" dir="ltr" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="L2G-1P-001"></label>
+  <label>كلمة السر<input id="pw" dir="ltr" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off"></label>
+  <button type="button" id="eye" class="chip" onclick="togglePw()">👁️ إظهار كلمة السر</button>
+  <p style="color:var(--bad);margin:.6rem 0">${S.err}</p><button class="btn pri" style="width:100%">دخول</button></form>
+  <p class="muted" style="margin-bottom:0">هتفضل مسجل على هذا الجهاز لحد ما تضغط «خروج».</p></div>`;
+}
+
+// ---- lesson page in steps ----
+function lessonPage(){
+  const s=getSess(S.openSessNo);
+  if(!s||!isPubSess(s)||!isOpenSess(s)){S.openSessNo=null;return grade()}
+  return `<button class="btn" style="margin-top:1rem" onclick="closeLesson()">→ رجوع للحصص</button>${renderSessionFullPack(s)}`;
+}
+function closeLesson(){stopTick();go('grade',{openSessNo:null,qm:false})}
+function setStep(i){S.step=i;render();window.scrollTo(0,0)}
+function finishLesson(){const p=getP();p.fin=p.fin||{};p.fin[skey(S.openSessNo)]=Date.now();setP(p).catch(()=>{});S.openSessNo=null;go('dash')}
+function renderSessionFullPack(s){
+  const p=normalizePack(s.pack,s.title),key=skey(s.no);
+  if(S.stepKey!==key){S.stepKey=key;S.step=0}
+  if(S.qm&&p.quiz.length)return `<div class="sess-pack">${quizView(s,p)}</div>`;
+  stopTick();
+  const sec=(t,b)=>b?`<div class="card" style="margin-top:.85rem"><h3>${t}</h3>${b}</div>`:'';
+  const links=p.media.filter(m=>safe(m.u)&&(m.k||'').toLowerCase()!=='pdf');
+  const words=p.vocab.filter(v=>v.w).length?p.vocab.filter(v=>v.w):p.audioScript.map(x=>({w:x.w,a:x.a,x:x.ex,img:x.img}));
+  const steps=[
+    ['📄 الشرح',sec('ملخص الحصة',(p.summary?`<p dir="auto">${esc(p.summary)}</p>`:'')+p.diagrams.map(d=>`<div class="note" dir="auto" style="margin-top:.35rem">${esc(d)}</div>`).join(''))+pdfListHtml(p.pdfs)
+      +sec('Learning outcomes',p.out.map(x=>`<p dir="ltr" style="margin:.2rem 0">✔ ${esc(x)}</p>`).join(''))
+      +sec('القواعد',p.gram?`<div dir="auto" style="white-space:pre-wrap">${esc(p.gram)}</div>`:'')
+      +sec('روابط',links.map(m=>`<a class="btn alt" style="display:inline-block;margin:.2rem;text-decoration:none" href="${esc(safe(m.u))}" target="_blank" rel="noopener">🔗 ${esc(m.l||m.u)}</a>`).join(''))],
+    ['📚 الكلمات',sec('الكلمات المستهدفة',words.length?vocabView(words):'')+sec('Definitions',p.defs.map(d=>`<div class="srow"><b class="en" dir="ltr">${esc(d.t)}</b> <button class="chip" data-t="${esc(d.t+'. '+d.d)}" onclick="say(this.dataset.t)">🔊</button><div dir="ltr">${esc(d.d)}</div><div class="muted">${esc(d.a)}</div></div>`).join(''))],
+    ['🎮 تدريب',activitiesView(p)],
+    ['⏱️ اختبار',testCard(s,p)],
+    ['✍️ التاسك',tasksCards(s,p)]
+  ].filter(x=>x[1].trim());
+  const i=Math.min(S.step||0,Math.max(0,steps.length-1)),fin=S.u&&(getP().fin||{})[key];
+  return `<div class="sess-pack"><span class="tag">حصة ${s.no}</span> <b dir="auto">${esc(s.title)}</b>${fin?' <span class="tag ok">✓ أنهيتها</span>':''}
+    ${s.notes?`<div class="note" style="margin-top:.6rem" dir="auto">📝 ${esc(s.notes)}</div>`:''}
+    ${steps.length?`<div class="steps">${steps.map((x,j)=>`<button class="chip ${j===i?'on':''}" ${j===i?'aria-current="step"':''} onclick="setStep(${j})">${x[0]}</button>`).join('')}</div>${steps[i][1]}
+    <div class="row" style="margin-top:1rem">${i>0?`<button class="btn" onclick="setStep(${i-1})">السابق</button>`:'<span></span>'}${i<steps.length-1?`<button class="btn pri" onclick="setStep(${i+1})">التالي: ${steps[i+1][0]}</button>`:(S.u?'<button class="btn ok" onclick="finishLesson()">✓ أنهيت الحصة</button>':'')}</div>`
+    :'<div class="note" style="margin-top:.6rem">سيتم إضافة محتوى هذه الحصة قريبًا.</div>'}</div>`;
+}
+function nextCard(){
+  if(!S.u)return '';
+  const p=getP();
+  const all=planKeys(DB.users[S.u].g).flatMap(k=>planList(k).filter(x=>isPubSess(x)&&isOpenSess(x)&&hasRichPack(x)).map(x=>({s:x,k})));
+  const left=all.filter(x=>!(p.fin||{})[skey(x.s.no,x.k)]),n=left[0];
+  const tests=all.filter(x=>x.s.pack.quiz.length&&!valid(p.done[skey(x.s.no,x.k)],S.u,skey(x.s.no,x.k))).length;
+  const open=()=>{const [st,gr,t]=n.k.split('-');return `go('grade',{st:'${st}',gr:${gr},term:${t.slice(1)},openSessNo:${n.s.no},qm:false})`};
+  return `<div class="card next" style="margin-top:1rem">${n?`<h3>كمّل من هنا 👇</h3><button class="btn pri big" onclick="${open()}">حصة ${n.s.no} — <span dir="auto">${esc(n.s.title)}</span></button>`:`<h3>${all.length?'أنهيت كل الحصص المتاحة 🎉':'لا توجد حصص جديدة حاليًا'}</h3>`}
+    <p class="muted">${all.length?`أنهيت ${all.length-left.length} من ${all.length} حصة${tests?' · اختبارات لم تحلها: '+tests:''}<br>`:''}حضورك: ${attLine(S.u)}</p></div>`;
+}
+
+// ---- editor: paste a word list at once ----
+function pasteWords(){
+  const rows=$$v('bulkw').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(c=>c[0]);
+  if(!rows.length)return;
+  const list=document.getElementById('vlist');
+  list.querySelectorAll('.vcard').forEach(c=>{if(!c.dataset.busy&&![...c.querySelectorAll('input:not([type=file]),textarea')].some(i=>i.value.trim())&&!c.querySelector('img,audio'))c.remove()});
+  rows.forEach(c=>list.insertAdjacentHTML('beforeend',vocabCard({w:c[0],a:c[1]||'',d:c[2]||''})));
+  document.getElementById('bulkw').value='';document.getElementById('bulkmsg').textContent='أُضيفت '+rows.length+' كلمة. اضغط «حفظ محتوى الحصة».';
+}
+const pdfRows=(no,pdfs)=>pdfs.length?pdfs.map((p,i)=>`<div class="row srow"><span>📄 <b dir="auto">${esc(p.name)}</b> <span class="muted">${esc(p.sizeLabel||'')}</span></span><button type="button" class="chip" onclick="removeSessPdf(${no},${i})">حذف الملف</button></div>`).join(''):'<div class="muted">لم تُرفع ملفات PDF بعد.</div>';
+// update only the file list, so text typed in the editor and not yet saved is not lost
+function showPdfs(no){const e=document.getElementById('pdflist');if(e)e.innerHTML=pdfRows(no,getSess(no).pack.pdfs);const m=document.getElementById('pdferr');if(m)m.textContent=S.aerr}
+function removeSessPdf(no,i){const s=getSess(no);if(!s)return;s.pack.pdfs.splice(i,1);S.aerr='';save();showPdfs(no)}
+function addSessPdfByLink(no){
+  const s=getSess(no),url=safePdfSrc($$v('pdf_link_url').trim());if(!s)return;
+  if(!url){S.aerr='أدخل رابط PDF صحيحاً يبدأ بـ https://';return showPdfs(no)}
+  s.pack.pdfs.push({id:rid(),name:$$v('pdf_link_name').trim()||'ملف PDF للطالب',url,sizeLabel:'رابط خارجي'});
+  document.getElementById('pdf_link_url').value='';document.getElementById('pdf_link_name').value='';S.aerr='';save();showPdfs(no);
+}
+async function handleSessPdfUpload(no,input){
+  const s=getSess(no);if(!s||!input.files)return;
+  S.aerr='';
+  for(const f of [...input.files]){
+    if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf')continue;
+    if(f.size>MAXPDF){S.aerr='الملف «'+f.name+'» أكبر من 1.5 ميجا. ارفعه على Google Drive وأضف رابطه.';continue}
+    try{
+      const id=await putMedia((await readURL(f)).replace(/^data:[^;,]*/,'data:application/pdf'));
+      getSess(no).pack.pdfs.push({id:rid(),name:f.name.replace(/\.pdf$/i,''),url:'m:'+id,sizeLabel:Math.ceil(f.size/1024)+' KB'});
+    }catch(e){S.aerr='تعذر رفع الملف: '+(e.code||e.message)}
+  }
+  input.value='';save();showPdfs(no);
+}
+
+// ---- ready messages to parents ----
+const MSGS={report:'تقرير شامل',absent:'غياب',late:'تأخير الدفع',exam:'نتيجة آخر امتحان',receipt:'إيصال دفع'};
+function parentMsg(k,type){
+  const n=DB.users[k].n,head='ولي أمر الطالب/ة '+n+'،\n',end='\nLearn 2 Go Academy',m=SH.month||today().slice(0,7),p=payInfo(k,m),date=SH.date||today();
+  if(type==='report')return reportText(k);
+  if(type==='absent')return attV((ev(k).att||{})[date])==='a'?head+`نحيطكم علمًا بغياب الطالب/ة عن حصة يوم ${date}.${attStat(ev(k)).two?' وهذا غياب متكرر لحصتين متتاليتين.':''}\nنرجو التواصل معنا.`+end:{err:'الطالب غير مسجل «غائب» في تاريخ الحصة المختار.'};
+  if(type==='late')return p.left>0?head+`نذكّركم باشتراك شهر ${m}. المتبقي: ${money(p.left)}.\nشكرًا لتعاونكم.`+end:{err:'لا يوجد مبلغ متأخر لهذا الشهر.'};
+  if(type==='receipt')return p.paid>0?head+`تم استلام ${money(p.paid)} من اشتراك شهر ${m}${p.d?' بتاريخ '+fd(p.d):''}.\n${p.left?'المتبقي: '+money(p.left):'الاشتراك مدفوع بالكامل.'}`+end:{err:'لا يوجد مبلغ مدفوع مسجل لهذا الشهر.'};
+  const L=exList(k),x=L[L.length-1];
+  return x?head+`نتيجة ${x.t} (${x.d}): ${exTotal(x).s} من ${exTotal(x).m} (${exTotal(x).pct}%)${x.avg!=null?'\nمتوسط المجموعة: '+x.avg+'%':''}`+end:{err:'لا توجد درجات امتحان مسجلة لهذا الطالب.'};
+}
+function sendMsg(k){
+  const ph=latin(DB.users[k].ph).replace(/\D/g,'');if(!ph){alert('اكتب رقم واتساب ولي الأمر بالصيغة الدولية (مثال: 2010...).');return}
+  const sel=document.getElementById('msg_'+k),t=parentMsg(k,sel.value);S.msgType=sel.value;
+  if(t.err){alert(t.err);return}
+  openWa(ph,t);
+}
+
+// ---- warning when another device saved first ----
+function conflictBar(){
+  if(document.getElementById('conflict'))return;
+  const d=document.createElement('div');d.id='conflict';
+  d.innerHTML='<b>⚠️ البيانات اتعدلت من جهاز آخر.</b><br>آخر تعديل هنا لم يُحفظ في السحابة. حمّل أحدث نسخة ثم أعد التعديل.<br><button class="btn pri" onclick="location.reload()">تحميل أحدث نسخة</button>';
+  document.body.appendChild(d);
+}
+
 var cloudStatus=window.cloudStatus||(()=>'');
 render();
 </script>
@@ -1792,7 +1847,7 @@ const L2G_FIREBASE_CONFIG = {
   const sdk='https://www.gstatic.com/firebasejs/10.14.1/firebase-';
   const DOMAIN='@students.learn2go.example';
   const mail=code=>code.toLowerCase()+DOMAIN;
-  let asTeacher=false,auth,db,role=null,uid=null,ready=false,timer=null,status='جارٍ الاتصال…',unsubs=[];
+  let rev=0,chain=Promise.resolve(),stale=false,asTeacher=false,auth,db,role=null,uid=null,ready=false,timer=null,status='جارٍ الاتصال…',unsubs=[];
   const ref=p=>db.ref('learn2go/v2/'+p);
   const read=async p=>{const v=(await ref(p).once('value')).val();return v?JSON.parse(v):null};
   const say_=m=>{status=m;const e=document.getElementById('cloud');if(e)e.textContent=m};
@@ -1810,10 +1865,17 @@ const L2G_FIREBASE_CONFIG = {
   }
   const noPw=users=>Object.fromEntries(Object.entries(users).map(([k,u])=>{const c=Object.assign({},u);delete c.p;return [k,c]}));
 
-  async function pushAll(){
+  const clash=()=>{stale=true;clearTimeout(timer);say_('⚠️ لم يُحفظ: البيانات اتعدلت من جهاز آخر');conflictBar()};
+  // saves run one after another, and only if nobody else saved since this device loaded
+  const pushAll=()=>chain=chain.then(doPush);
+  async function doPush(){
     if(role!=='teacher'||!ready)return;
+    if(stale)return clash();
     try{
       say_('جارٍ الحفظ…');
+      const t=await ref('rev').transaction(cur=>cur===null||cur===rev?rev+1:undefined);
+      if(!t.committed)return clash();
+      rev=t.snapshot.val();
       const up={content:JSON.stringify(contentOf()),admin:JSON.stringify({users:noPw(DB.users),ev:DB.ev,exams:DB.exams||[],bank:DB.bank||[]})};
       Object.entries(DB.users).forEach(([code,u])=>{
         if(!u.uid)return;
@@ -1828,6 +1890,7 @@ const L2G_FIREBASE_CONFIG = {
   setP=function(p){localSetP(p);if(role!=='student'||!ready)return Promise.reject(new Error('offline'));const r=ref('progress/'+uid).set(JSON.stringify(p));r.catch(fail);return r};
 
   async function loadTeacher(){
+    rev=(await ref('rev').once('value')).val()||0;stale=false;
     const [c,a]=await Promise.all([read('content'),read('admin')]);
     const first=!c&&!a;
     if(!first){
@@ -1890,9 +1953,9 @@ const L2G_FIREBASE_CONFIG = {
 
   const need=()=>{if(auth)return true;S.err=S.aerr='لا يوجد اتصال بالسحابة. تأكد من الإنترنت وأعد تحميل الصفحة.';render();return false};
   window.doLogin=async function(){
-    const code=$$v('uid').trim(),pw=$$v('pw');if(!need())return;
+    const code=latin($$v('uid')).replace(/\s+/g,'').replace(/[–—]/g,'-'),raw=$$v('pw'),pw=latin(raw);if(!need())return;
     S.err='';asTeacher=false;
-    try{await auth.signInWithEmailAndPassword(mail(code),pw)}catch(e){asTeacher=false;S.err=/invalid-credential|wrong-password|user-not-found/.test(e.code||'')?'كود الطالب أو كلمة السر غير صحيحة.':why(e);render()}
+    try{await auth.signInWithEmailAndPassword(mail(code),pw).catch(e=>{if(raw===pw)throw e;return auth.signInWithEmailAndPassword(mail(code),raw)})}catch(e){asTeacher=false;S.err=/invalid-credential|wrong-password|user-not-found/.test(e.code||'')?'كود الطالب أو كلمة السر غير صحيحة.':why(e);render()}
   };
   window.logout=function(){if(auth)auth.signOut();S.u=null;go('home')};
   window.tLogin=async function(){
@@ -1908,7 +1971,7 @@ const L2G_FIREBASE_CONFIG = {
     await pushAll();render();
   };
   window.activateStu=async function(code){
-    const u=DB.users[code],pw=$$v('act_pw');
+    const u=DB.users[code],pw=latin($$v('act_pw'));
     if(!u||!need())return;
     if(!ready){S.aerr='ارفع بيانات هذا الجهاز أولاً من «الإعدادات».';return render()}
     if(pw.length<6){S.aerr='كلمة السر 6 أحرف على الأقل.';return render()}
@@ -1934,6 +1997,9 @@ const L2G_FIREBASE_CONFIG = {
   window.cloudGetMedia=async id=>db?(await ref('media/'+id).once('value')).val():null;
   window.cloudStatus=()=>status;
 
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&role==='teacher'&&ready)chain=chain.then(()=>ref('rev').once('value')).then(v=>{if((v.val()||0)!==rev)clash()}).catch(()=>{});
+  });
   const load=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
   load(sdk+'app-compat.js')
     .then(()=>Promise.all([load(sdk+'auth-compat.js'),load(sdk+'database-compat.js')]))
