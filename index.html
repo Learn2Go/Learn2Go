@@ -98,6 +98,9 @@ input,textarea,select{border-width:1.5px}
 @media (max-width:600px){.sheet tbody th{min-width:6.5rem;max-width:8rem}.sheet td:nth-child(2){white-space:normal;min-width:8.5rem}.sheet td:nth-child(2) .chip{margin:.12rem 0}}
 .report{white-space:pre-wrap;font:inherit;margin:.4rem 0}
 @media print{header,footer,.noprint,.tabs,#cloud,.note,#app>.row{display:none!important}.paper{border:0;box-shadow:none;color:#000;background:#fff}body{background:#fff}}
+.timer b{display:inline-block;min-width:2.6rem;text-align:center;font-size:1.6rem}.timer b.low{color:var(--bad)}.test{user-select:none;-webkit-user-select:none}
+.cols{display:flex;gap:.4rem;align-items:flex-end;min-height:130px}.col{flex:1;text-align:center;font-size:.7rem;max-width:3rem}.col i{display:block;background:#C9A24B;border-radius:6px 6px 0 0}.col i.low{background:var(--bad)}
+#toast{position:fixed;bottom:1rem;inset-inline:1rem;z-index:60}
 </style>
 </head>
 <body>
@@ -128,7 +131,7 @@ const safeMediaSrc=u=>{
 };
 const safePdfSrc=u=>{
   const s=String(u||'').trim();
-  if(/^https:\/\//.test(s)||/^data:application\/pdf;base64,/.test(s))return s;
+  if(/^https:\/\//.test(s)||/^data:application\/pdf;base64,/.test(s)||/^m:[a-z0-9]+$/.test(s))return s;
   return '';
 };
 const say=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}catch(e){}};
@@ -154,6 +157,12 @@ const SESSION_90={
   exp:{min:50,en:'Explanation with Examples',ar:'شرح الجزء المقرر من الوحدة مع أمثلة'},
   prac:{min:25,en:'Practice & Homework Assignment',ar:'حل تمارين في الحصة + تحديد الواجب'}
 };
+
+const PLAN_NOTES=[
+  'الأسابيع محسوبة على أن الترم 16 أسبوع. لو الترم الفعلي أقصر أو فيه إجازات، فالمراجعة النهائية (8 حصص) هي الاحتياطي.',
+  'القصتان موزعتان على الترم: Story 1 بعد Review 1، و Story 2 بعد Review 2، عشان الطالب ميسيبهمش للآخر ومينساهمش. وفي المراجعة النهائية حصة كاملة لمراجعتهم.',
+  'Unit 1 أخذت 8 حصص لأنها تؤسس نظام الشغل مع الطلاب، وتخلص قبل بداية المدرسة.'
+];
 
 // ================= SVG visual helpers for spoken words =================
 function svgThumb(label, bg1, bg2, icon){
@@ -185,6 +194,119 @@ function resolveWordImg(word, img){
   const s=safeMediaSrc(img);
   if(s)return s;
   return WORD_ART[(word||'').toLowerCase().trim()]||'';
+}
+
+// ================= 60-session plan =================
+function build60(){
+  const blocks=[
+    {phase:'pre',phaseAr:'المرحلة الأولى: الشهر الذي يسبق الدراسة',sec:'foundation',secAr:'التأسيس ومراجعة الأساسيات',weeks:'1 - 2',items:[
+      [1,1,'تعارف + اختبار تحديد مستوى + شرح نظام المجموعة والمتابعة'],
+      [2,1,'مراجعة الجرامر الأساسي: Be / Have / Present Simple & Continuous'],
+      [3,1,'مراجعة Past Simple + Articles & Prepositions + مفردات أساسية'],
+      [4,2,'مهارات المذاكرة (حفظ الكلمات، طريقة قراءة الـ Reading) + اختبار قصير ومناقشة النتيجة']
+    ]},
+    {phase:'pre',phaseAr:'المرحلة الأولى: الشهر الذي يسبق الدراسة',sec:'u1',secAr:'Unit 1',weeks:'2 - 4',items:[
+      [5,2,'Key Vocabulary + Definitions'],
+      [6,2,'Expressions & Prepositions + Synonyms/Antonyms + Prefixes & Suffixes'],
+      [7,3,'Language Notes (الجزء الأول) + تدريبات'],
+      [8,3,'Language Notes (الجزء الثاني) + Check on Language Notes'],
+      [9,3,'Reading + Reading Skills'],
+      [10,4,'Listening + Speaking'],
+      [11,4,'Writing (Paragraph / Email)'],
+      [12,4,'حل Booklet + Quiz على الوحدة']
+    ]},
+    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'u2',secAr:'Unit 2',weeks:'5 - 6',items:[
+      [13,5,'Key Vocabulary + Expressions & Prepositions + Synonyms/Antonyms'],
+      [14,5,'Language Notes (الجرامر) + تدريبات'],
+      [15,5,'Reading + Reading Skills'],
+      [16,6,'Listening + Speaking'],
+      [17,6,'Writing (Paragraph / Email)'],
+      [18,6,'حل Booklet + Quiz قصير على الوحدة']
+    ]},
+    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'u3',secAr:'Unit 3',weeks:'7 - 8',items:[
+      [19,7,'Key Vocabulary + Expressions & Prepositions + Synonyms/Antonyms'],
+      [20,7,'Language Notes (الجرامر) + تدريبات'],
+      [21,7,'Reading + Reading Skills'],
+      [22,8,'Listening + Speaking'],
+      [23,8,'Writing (Paragraph / Email)'],
+      [24,8,'حل Booklet + Quiz قصير على الوحدة']
+    ]},
+    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'rev1',secAr:'Review 1 + امتحان الجزء الأول',weeks:'9',items:[
+      [25,9,'مراجعة Vocabulary + Language Notes لـ Units 1-3'],
+      [26,9,'حل Review 1 (Reading + Writing)'],
+      [27,9,'امتحان على الجزء الأول (Units 1-3) + مناقشة الإجابات']
+    ]},
+    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'s1',secAr:'Story 1',weeks:'10',items:[
+      [28,10,'Story 1 — قراءة الأحداث والشخصيات والمفردات'],
+      [29,10,'Story 1 — أسئلة الفهم + True/False + سؤال القصة في الامتحان']
+    ]},
+    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'u4',secAr:'Unit 4',weeks:'10 - 12',items:[
+      [30,10,'Key Vocabulary + Expressions & Prepositions + Synonyms/Antonyms'],
+      [31,11,'Language Notes (الجرامر) + تدريبات'],
+      [32,11,'Reading + Reading Skills'],
+      [33,11,'Listening + Speaking'],
+      [34,12,'Writing (Paragraph / Email)'],
+      [35,12,'حل Booklet + Quiz قصير على الوحدة']
+    ]},
+    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'u5',secAr:'Unit 5',weeks:'12 - 14',items:[
+      [36,12,'Key Vocabulary + Expressions & Prepositions + Synonyms/Antonyms'],
+      [37,13,'Language Notes (الجرامر) + تدريبات'],
+      [38,13,'Reading + Reading Skills'],
+      [39,13,'Listening + Speaking'],
+      [40,14,'Writing (Paragraph / Email)'],
+      [41,14,'حل Booklet + Quiz قصير على الوحدة']
+    ]},
+    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'u6',secAr:'Unit 6',weeks:'14 - 16',items:[
+      [42,14,'Key Vocabulary + Expressions & Prepositions + Synonyms/Antonyms'],
+      [43,15,'Language Notes (الجرامر) + تدريبات'],
+      [44,15,'Reading + Reading Skills'],
+      [45,15,'Listening + Speaking'],
+      [46,16,'Writing (Paragraph / Email)'],
+      [47,16,'حل Booklet + Quiz قصير على الوحدة']
+    ]},
+    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'rev2',secAr:'Review 2 + امتحان الجزء الثاني',weeks:'16 - 17',items:[
+      [48,16,'مراجعة Vocabulary + Language Notes لـ Units 4-6'],
+      [49,17,'حل Review 2 (Reading + Writing)'],
+      [50,17,'امتحان على الجزء الثاني (Units 4-6) + مناقشة الإجابات']
+    ]},
+    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'s2',secAr:'Story 2',weeks:'17 - 18',items:[
+      [51,17,'Story 2 — قراءة الأحداث والشخصيات والمفردات'],
+      [52,18,'Story 2 — أسئلة الفهم + True/False + سؤال القصة في الامتحان']
+    ]},
+    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'final',secAr:'المراجعة النهائية',weeks:'18 - 20',items:[
+      [53,18,'جرامر Units 1-3'],
+      [54,18,'جرامر Units 4-6'],
+      [55,19,'Vocabulary + Reading skills'],
+      [56,19,'Listening + Writing'],
+      [57,19,'مراجعة القصتين (Story 1 & Story 2)'],
+      [58,20,'امتحان نموذجي كامل (1)'],
+      [59,20,'امتحان نموذجي كامل (2)'],
+      [60,20,'تصحيح الامتحانين + علاج نقط الضعف']
+    ]}
+  ];
+
+  const out=[];
+  blocks.forEach(b=>{
+    b.items.forEach(([no,week,title])=>{
+      const basePack={
+        summary:'',diagrams:[],visuals:[],pdfs:[],
+        out:[],vocab:[],defs:[],gram:'',
+        audioScript:[],
+        homework:{written:'',voicePrompt:'',voiceSample:''},
+        media:[],quiz:[]
+      };
+      const extra=basePack;
+      out.push({
+        no,week,weeksRange:b.weeks,
+        phase:b.phase,phaseAr:b.phaseAr,
+        sec:b.sec,secAr:b.secAr,
+        title,date:'',done:false,notes:'',
+        pub:true,at:0,
+        pack:extra
+      });
+    });
+  });
+  return out;
 }
 
 function normalizePack(rawPack, fallbackTitle){
@@ -224,12 +346,21 @@ function normalizePack(rawPack, fallbackTitle){
     media:Array.isArray(p.media)?p.media:[],
     quiz:Array.isArray(p.quiz)?p.quiz:[],
     tasks:p.tasks&&typeof p.tasks==='object'?p.tasks:{order:[],blank:[]},
+    qsec:+p.qsec||30,
     title:fallbackTitle||''
   };
 }
 
 function seed(){
   return {
+    courseMeta:{
+      weeksTotal:20,preWeeks:4,termWeeks:16,
+      daysPerWeek:3,offDay:'الجمعة إجازة',sessionMinutes:90,
+      sessionsTotal:60,preSessions:12,termSessions:48,
+      defaultDays:[6,1,3],
+      startDate:''
+    },
+    sessions60:build60(),
     settings:{tag:'Learn smart, learn to go.',tagAr:'تعلّم بذكاء',wa:'',link:'',accent:ACC[0],lb:0,showDashAnn:true},
     anns:[
       {id:rid(),type:'new',text:'أهلًا بكم في Learn 2 Go Academy! الحصص والاختبارات ومتابعة مستوى الطالب في مكان واحد.',url:'',from:0,to:0,pin:true,urgent:false,d:Date.now()},
@@ -244,10 +375,58 @@ function normalizeDB(raw){
   const base=seed();
   if(!raw||typeof raw!=='object')return base;
   const db=Object.assign({},base,raw);
+  db.courseMeta=Object.assign({},base.courseMeta,raw.courseMeta||{});
+
+  const fresh=build60();
+  if(Array.isArray(raw.sessions60)){
+    raw.sessions60.forEach(old=>{
+      const m=fresh.find(x=>x.no===old.no);
+      if(m){
+        if(old.title&&!/Digital World|Learning to Learn|Role Models|Smart Choices|Future Dreams|Global Citizens|Magic Classroom|Dream Team|في الكتاب/.test(old.title))m.title=old.title;
+        if(old.pack&&[13,14].includes(m.no)&&String(old.pack.summary||'').startsWith('محتوى الطالب في الحصة:'))delete old.pack;
+        m.date=old.date||'';
+        m.done=!!old.done;
+        m.notes=old.notes||'';
+        if(typeof old.pub==='boolean')m.pub=old.pub;
+        if(old.at)m.at=old.at;
+        if(old.pack)m.pack=normalizePack(old.pack,m.title);
+      }
+    });
+  }
+  // Migrate any legacy units/lessons into matching sessions60 if present
+  if(Array.isArray(raw.units)){
+    raw.units.forEach(u=>{
+      (Array.isArray(u.lessons)?u.lessons:[]).forEach(l=>{
+        const matchNo=l.id==='u2l1'?13:(l.id==='u2l2'?14:0);
+        if(matchNo){
+          const s=fresh.find(x=>x.no===matchNo);
+          if(s){
+            const merged=normalizePack({
+              summary:(l.classContent&&l.classContent.summary)||s.pack.summary,
+              diagrams:(l.classContent&&l.classContent.diagrams&&l.classContent.diagrams.length)?l.classContent.diagrams:s.pack.diagrams,
+              visuals:(l.classContent&&l.classContent.visuals&&l.classContent.visuals.length)?l.classContent.visuals:s.pack.visuals,
+              pdfs:[...(s.pack.pdfs||[]),...((l.classContent&&l.classContent.pdfs)||[])],
+              out:(l.out&&l.out.length)?l.out:s.pack.out,
+              vocab:(l.vocab&&l.vocab.length)?l.vocab:s.pack.vocab,
+              defs:(l.defs&&l.defs.length)?l.defs:s.pack.defs,
+              gram:l.gram||s.pack.gram,
+              audioScript:(l.audioScript&&l.audioScript.length)?l.audioScript:s.pack.audioScript,
+              homework:l.homework||s.pack.homework,
+              media:l.media||s.pack.media,
+              quiz:(l.quiz&&l.quiz.length)?l.quiz:s.pack.quiz
+            },s.title);
+            s.pack=merged;
+          }
+        }
+      });
+    });
+  }
+  fresh.forEach(s=>{s.pack=normalizePack(s.pack,s.title)});
+  db.sessions60=fresh;
   db.plans=Object.fromEntries(Object.entries(raw.plans||{}).map(([k,L])=>[k,(L||[]).map(x=>Object.assign({},x,{pack:normalizePack(x.pack,x.title)}))]));
 
   db.settings=Object.assign({},base.settings,raw.settings||{});
-  delete db.sessions60;delete db.courseMeta;delete db.units;
+  delete db.courseMeta.book;
   ['tag','tagAr','about'].forEach(k=>{const v=db.settings[k];if(v)db.settings[k]=v.replace(/\s*[—-]\s*bit by bit(\s*\([^)]*\))?/ig,'').replace(/bit by bit/ig,'step by step')});
   db.anns=(Array.isArray(raw.anns)?raw.anns:base.anns).filter(a=>!/bit by bit/i.test(a.text||''));
   ['hw','exams','bank'].forEach(k=>db[k]=Array.isArray(raw[k])?raw[k]:[]);
@@ -355,24 +534,6 @@ function playAudioScript(items){
   }catch(e){}
 }
 
-function saveVoiceHomework(sessNo){
-  if(!S.u)return;
-  const p=getP();
-  const key=skey(sessNo);
-  const link=$$v('vh_link').trim();
-  const notes=$$v('vh_notes').trim();
-  const done=$('#vh_done')?$('#vh_done').checked:true;
-  p.voiceSub[key]={
-    link:safe(link)?link:'',
-    notes,
-    done,
-    d:Date.now()
-  };
-  setP(p);
-  render();
-}
-
-// ================= shared UI =================
 function nav(){
   $('#nav').innerHTML=`<button class="btn" onclick="go('home')">الرئيسية</button>
    <button class="btn" onclick="go('board')">الإعلانات</button>
@@ -423,120 +584,88 @@ function openSessionPack(no){
   render();
 }
 
-function pdfListHtml(pdfs){
-  if(!pdfs||!pdfs.length)return '';
-  return `<div style="margin-top:.75rem"><b>ملفات PDF الخاصة بالطالب (اطّلاع وتحميل):</b>
-    ${pdfs.map((p,idx)=>{
-      const src=safePdfSrc(p.url);
-      if(!src)return '';
-      const dlName=(p.name||'student-content').toLowerCase().endsWith('.pdf')?p.name:`${p.name||'student-content'}.pdf`;
-      return `<div class="pdf-item">
+function grade1PrepTerm1Tab(){
+  const secs=[...new Map(DB.sessions60.map(x=>[x.sec,x.secAr])).entries()];
+  const filtered=DB.sessions60.filter(s=>{
+    if(!isPubSess(s))return false;
+    if(S.pPhase!=='all'&&s.phase!==S.pPhase)return false;
+    if(S.pSec!=='all'&&s.sec!==S.pSec)return false;
+    if(S.pQ){const q=S.pQ.toLowerCase();return String(s.no).includes(q)||s.title.toLowerCase().includes(q)||s.secAr.toLowerCase().includes(q)}
+    return true;
+  });
+  const groups=groupSessionsByUnit(filtered);
+  const doneN=DB.sessions60.filter(x=>x.done).length;
+  return `<div class="card">
+    <div class="row"><div><h3 style="margin:0">حصص المنهج الكاملة — الصف الأول الإعدادي (الترم الأول)</h3><span class="muted">كل محتوى الحصة والصور والـ PDF والواجب والاختبار داخل الحصة نفسها · 60 حصة على 20 أسبوعًا</span></div><span class="tag ok">تم إنجاز ${doneN} / 60</span></div>
+    ${session90Box(false)}
+    <details style="margin-top:.5rem"><summary style="cursor:pointer;font-weight:700">📌 ملاحظات تقسيم الخطة والاحتياطي</summary>
+      <ul style="margin:.4rem 0 0;padding-inline-start:1.2rem">${PLAN_NOTES.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+    </details>
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <div class="row" style="gap:.5rem;justify-content:flex-start">
+      <select onchange="S.pPhase=this.value;render()">
+        <option value="all" ${S.pPhase==='all'?'selected':''}>كل المراحل (12 قسم / وحدة)</option>
+        <option value="pre" ${S.pPhase==='pre'?'selected':''}>قبل الترم (التأسيس + Unit 1)</option>
+        <option value="term" ${S.pPhase==='term'?'selected':''}>داخل الترم (Units 2–6 + القصص + المراجعة)</option>
+      </select>
+      <select onchange="S.pSec=this.value;render()">
+        <option value="all" ${S.pSec==='all'?'selected':''}>اختر وحدة أو قسمًا محددًا</option>
+        ${secs.map(([k,v])=>`<option value="${k}" ${S.pSec===k?'selected':''}>${esc(v)}</option>`).join('')}
+      </select>
+      <input value="${esc(S.pQ)}" placeholder="بحث داخل الوحدات والحصص..." style="max-width:240px;margin:0" oninput="S.pQ=this.value;render()">
+    </div>
+  </div>
+  ${groups.map((g,idx)=>{
+    const uDone=g.items.filter(x=>x.done).length;
+    const firstNo=g.items[0].no,lastNo=g.items[g.items.length-1].no;
+    return `<details class="card" style="margin-top:.9rem;border-inline-start:12px solid ${g.phase==='pre'?'#4338ca':'#0d9488'}" ${S.pSec!=='all'||S.pQ||idx<2?'open':''}>
+      <summary style="cursor:pointer;list-style:none">
         <div class="row">
           <div>
-            <b>📄 ${esc(p.name||'ملف PDF')}</b>
-            ${p.sizeLabel?`<span class="muted" style="font-size:.85rem"> (${esc(p.sizeLabel)})</span>`:''}
+            <h3 style="margin:0;display:inline" dir="auto">${esc(g.secAr)}</h3>
+            <div style="margin-top:.25rem">
+              <span class="tag phase">${g.items.length} حصص (حصة ${firstNo} – ${lastNo})</span>
+              <span class="tag">الأسابيع: ${esc(g.weeksRange)}</span>
+              <span class="tag">${g.phase==='pre'?'قبل الدراسة':'الترم الدراسي'}</span>
+            </div>
           </div>
           <div>
-            <button class="chip ${S.previewPdf===idx?'on':''}" onclick="S.previewPdf=(S.previewPdf===${idx}?null:${idx});render()">${S.previewPdf===idx?'إخفاء المعاينة':'👁️ اطّلاع داخل الصفحة'}</button>
-            <a class="btn alt" style="display:inline-block;text-decoration:none" href="${esc(src)}" download="${esc(dlName)}" target="_blank" rel="noopener">⬇️ تحميل PDF</a>
+            <span class="tag ${uDone===g.items.length?'ok':''}">${uDone} / ${g.items.length} منجزة</span>
           </div>
         </div>
-        ${S.previewPdf===idx?`<iframe class="pdf-frame" src="${esc(src)}" title="${esc(p.name||'PDF')}"></iframe>`:''}
-      </div>`;
-    }).join('')}
-  </div>`;
-}
-
-function renderSessionFullPack(s){
-  const p=normalizePack(s.pack,s.title);
-  const stProg=S.u?getP():{done:{},voiceSub:{}};
-  const qDone=stProg.done[skey(s.no)];
-  const vSub=(stProg.voiceSub&&stProg.voiceSub[skey(s.no)])||{};
-  const otherMedia=p.media.filter(m=>safe(m.u)&&(m.k||'').toLowerCase()!=='pdf');
-  const sec=(t,b)=>b?`<div class="card" style="margin-top:.85rem"><h3>${t}</h3>${b}</div>`:'';
-  const hasAnyContent=hasRichPack(s)||s.notes;
-
-  if(S.qm&&p.quiz.length)return `<div class="sess-pack">${quizView(s,p)}</div>`;
-
-  return `<div class="sess-pack">
-    <div class="row">
-      <div>
-        <span class="tag">حصة ${s.no}</span>
-        <span class="tag phase">أسبوع ${s.week}</span>
-        <b style="margin-inline-start:.3rem" dir="auto">${esc(s.title)}</b>
-        ${qDone?` <span class="tag ok">✓ اختبار: ${qDone.r}/${qDone.t}</span>`:''}
+      </summary>
+      <div style="margin-top:.8rem;border-top:2px dashed var(--bd);padding-top:.5rem">
+        ${g.items.map(s=>{
+          const openNow=isOpenSess(s);
+          const isExpanded=(S.openSessNo===s.no);
+          const rich=hasRichPack(s);
+          return `<div class="srow">
+            <div class="row">
+              <div>
+                <span class="tag">حصة ${s.no}</span>
+                <span class="muted" style="font-size:.86rem">أسبوع ${s.week}${s.date?' · '+esc(s.date):''}</span>
+                ${s.done?'<span class="tag done">✓ تم</span>':''}
+                ${rich?'<span class="tag ok">محتوى متكامل</span>':''}
+                <div style="font-weight:700;margin-top:.2rem" dir="auto">${esc(s.title)}</div>
+                ${s.notes?`<div class="muted" style="font-size:.86rem">📝 ${esc(s.notes)}</div>`:''}
+              </div>
+              <div>
+                ${openNow?`<button class="btn ${isExpanded?'alt':'pri'}" onclick="${isExpanded?'S.openSessNo=null;S.previewPdf=null;render()':'openSessionPack('+s.no+')'}">${isExpanded?'إخفاء محتوى الحصة':'فتح محتوى الحصة'}</button>`:`<button class="btn" disabled>🔒 تفتح بعد ${leftSess(s)}</button>`}
+              </div>
+            </div>
+            ${isExpanded?renderSessionFullPack(s):''}
+          </div>`;
+        }).join('')}
       </div>
-      <button class="chip" onclick="S.openSessNo=null;S.previewPdf=null;render()">إغلاق الحصة</button>
-    </div>
-    ${s.notes?`<div class="note" style="margin-top:.6rem">📝 <b>ملاحظة الحصة / الواجب:</b> ${esc(s.notes)}</div>`:''}
-    ${!hasAnyContent?'<div class="note" style="margin-top:.6rem">سيتم إضافة محتوى هذه الحصة (الشرح، الكلمات، الصوتيات، ملفات PDF، والواجب) عند الوصول إليها ضمن خطة الحصص.</div>':''}
-
-    ${(p.summary||(p.diagrams&&p.diagrams.length)||(p.visuals&&p.visuals.length)||(p.pdfs&&p.pdfs.length))?`<div class="card" style="margin-top:.85rem">
-      <h3>محتوى الطالب داخل الحصة <span class="muted" style="font-family:Cairo;font-size:1rem">Class Content</span></h3>
-      ${p.summary?`<p dir="auto" style="margin:.4rem 0">${esc(p.summary)}</p>`:''}
-      ${p.diagrams&&p.diagrams.length?`<div style="margin-top:.5rem"><b>مخططات توضيحية:</b>${p.diagrams.map(d=>`<div class="note" style="margin-top:.35rem" dir="auto">${esc(d)}</div>`).join('')}</div>`:''}
-      ${p.visuals&&p.visuals.length?`<div style="margin-top:.6rem"><b>مقترحات الصور والبطاقات البصرية:</b><div class="grid" style="margin-top:.35rem">${p.visuals.map(v=>`<div class="note" dir="auto">${esc(v)}</div>`).join('')}</div></div>`:''}
-      ${pdfListHtml(p.pdfs)}
-    </div>`:''}
-
-    ${(p.audioScript&&p.audioScript.length)?`<div class="card" style="margin-top:.85rem">
-      <div class="row">
-        <h3 style="margin:0">النص الصوتي للكلمات مع الصور <span class="muted" style="font-family:Cairo;font-size:1rem">Vocabulary Audio Script</span></h3>
-        <div>
-          <button class="btn pri" data-sc="${encodeURIComponent(JSON.stringify(p.audioScript))}" onclick="playAudioScript(JSON.parse(decodeURIComponent(this.dataset.sc)))">▶️ استمع للنص الصوتي الكامل</button>
-          <button class="btn" onclick="try{speechSynthesis.cancel()}catch(e){}">⏹️ إيقاف</button>
-        </div>
-      </div>
-      <div class="script-box" style="margin-top:.6rem">
-        <b>إرشاد التدريب الصوتي:</b> استمع إلى الكلمة والصورة والجملة، أوقف المؤقت للحظة، ثم كرر بصوت مرتفع (<i>Listen, Pause, and Repeat</i>).
-      </div>
-      ${p.audioScript.map(it=>{
-        const imgSrc=resolveWordImg(it.w,it.img);
-        return `<div class="sr-row">
-          ${imgSrc?`<img class="word-pic" src="${esc(imgSrc)}" alt="${esc(it.w)}">`:'<div class="word-pic" style="display:flex;align-items:center;justify-content:center;font-size:1.3rem">🖼️</div>'}
-          <span><button class="chip" data-t="${esc(it.w+(it.ex?'. '+it.ex:''))}" onclick="say(this.dataset.t)">🔊</button> <b class="en" dir="ltr">${esc(it.w)}</b></span>
-          <span class="tag" dir="ltr">${esc(it.syl||it.w)}</span>
-          <span>${esc(it.a)}</span>
-          <span class="muted" dir="ltr">${esc(it.ex||'')}</span>
-          <button class="chip" data-t="${esc(it.w)}" onclick="say(this.dataset.t)">كلمة فقط</button>
-        </div>`;
-      }).join('')}
-    </div>`:''}
-
-    ${sec('Learning outcomes <span class="muted" style="font-family:Cairo;font-size:1rem">الأهداف</span>',p.out.length?p.out.map(x=>`<p dir="ltr" style="margin:.2rem 0">✔ ${esc(x)}</p>`).join(''):'')}
-    ${sec('Vocabulary <span class="muted" style="font-family:Cairo;font-size:1rem">المفردات</span>',p.vocab.length?vocabView(p.vocab):'')}
-    ${sec('Definitions <span class="muted" style="font-family:Cairo;font-size:1rem">التعريفات</span>',p.defs.length?p.defs.map(d=>`<div style="border-top:2px dashed var(--bd);padding:.4rem 0"><b class="en" dir="ltr">${esc(d.t)}</b> <button class="chip" data-t="${esc(d.t+'. '+d.d)}" onclick="say(this.dataset.t)">🔊</button><div dir="ltr">${esc(d.d)}</div><div class="muted">${esc(d.a)}</div></div>`).join(''):'')}
-    ${sec('Grammar note <span class="muted" style="font-family:Cairo;font-size:1rem">القواعد</span>',p.gram?`<div dir="auto" style="white-space:pre-wrap">${esc(p.gram)}</div>`:'')}
-    ${sec('Media &amp; worksheets <span class="muted" style="font-family:Cairo;font-size:1rem">روابط</span>',otherMedia.length?otherMedia.map(m=>`<a class="btn alt" style="display:inline-block;margin:.2rem;text-decoration:none" href="${esc(safe(m.u))}" target="_blank" rel="noopener">${({youtube:'▶️',audio:'🎧'})[(m.k||'').toLowerCase()]||'🔗'} ${esc(m.l||m.u)}</a>`).join(''):'')}
-
-    ${activitiesView(p)}
-    ${(p.homework&&(p.homework.written||p.homework.voicePrompt||p.homework.voiceSample))?`<div class="card" style="margin-top:.85rem;border-inline-start:12px solid #0d9488">
-      <h3>الواجبات <span class="muted" style="font-family:Cairo;font-size:1rem">Homework &amp; Voice Speaking Task</span></h3>
-      ${p.homework.written?`<div class="hw-box"><b>✍️ الواجب الكتابي والمفردات:</b><p dir="auto" style="margin:.3rem 0 0">${esc(p.homework.written)}</p></div>`:''}
-      ${(p.homework.voicePrompt||p.homework.voiceSample)?`<div class="hw-box">
-        <b>🎙️ واجب التحدث والتسجيل الصوتي (Speaking / Voice Task):</b>
-        ${p.homework.voicePrompt?`<p dir="auto" style="margin:.3rem 0">${esc(p.homework.voicePrompt)}</p>`:''}
-        ${p.homework.voiceSample?`<div class="note" style="margin:.4rem 0"><b>نموذج استرشادي للتحدث:</b> <span class="en" dir="ltr">${esc(p.homework.voiceSample)}</span> <button class="chip" data-t="${esc(p.homework.voiceSample)}" onclick="say(this.dataset.t)">🔊 استمع للنموذج</button></div>`:''}
-        ${S.u?`<div style="margin-top:.5rem">
-          <label style="font-weight:700">رابط التسجيل الصوتي (اختياري — https://...)<input id="vh_link" dir="ltr" value="${esc(vSub.link||'')}" placeholder="https://..."></label>
-          <label style="font-weight:700">نص ما تحدثت به أو ملاحظتك<textarea id="vh_notes" rows="2" dir="auto" placeholder="اكتب الجمل التي نطقتها في التسجيل الصوتي...">${esc(vSub.notes||'')}</textarea></label>
-          <div class="row">
-            <label class="tgl" style="margin:0"><input type="checkbox" id="vh_done" ${vSub.done?'checked':''}> أتممت مهمة التحدث والتسجيل الصوتي</label>
-            <button class="btn ok" onclick="saveVoiceHomework(${s.no})">حفظ تسليم الواجب الصوتي</button>
-          </div>
-          ${vSub.done?`<div class="muted" style="margin-top:.4rem;font-size:.88rem">✓ محفوظ بتاريخ ${fd(vSub.d)}${vSub.link?` · <a href="${esc(safe(vSub.link))}" target="_blank" rel="noopener">فتح التسجيل</a>`:''}</div>`:''}
-        </div>`:'<p class="muted" style="margin:.3rem 0 0">سجّل دخولك كطالب لحفظ رابط أو نص واجب التحدث الصوتي.</p>'}
-      </div>`:''}
-    </div>`:''}
-
-    ${p.quiz.length?`<div style="margin-top:1rem"><button class="btn pri" onclick="S.qm=true;S.qi=0;S.res=[];S.fb=null;render()">ابدأ اختبار الحصة (${p.quiz.length} أسئلة)</button></div>`:''}
-  </div>`;
+    </details>`;
+  }).join('')||'<div class="card" style="margin-top:1rem">لا توجد وحدات مطابقة للتصفية الحالية.</div>'}`;
 }
 
 function grade(){
   const s=STAGES[S.st];
   return `<p class="crumb"><a onclick="go('home')">الرئيسية</a> ‹ <a onclick="go('stage')">${s.n}</a> ‹ ${s.g[S.gr]}</p><h2>${s.g[S.gr]}</h2>${termTabs()}
-  ${planView()}`;
+  ${curPlan()===OLDPLAN?grade1PrepTerm1Tab():planView()}`;
 }
 
 function login(){
@@ -547,25 +676,6 @@ function login(){
   </div>`;
 }
 
-function quizView(s, pack){
-  const q=pack.quiz[S.qi];
-  const progKey=skey(s.no);
-  if(!q){
-    const r=S.res.filter(Boolean).length,p=getP();
-    if(!p.done[progKey]){
-      S.res.forEach((ok,i)=>{const sk=pack.quiz[i].s;p.sk[sk]=p.sk[sk]||[0,0];p.sk[sk][1]++;if(ok)p.sk[sk][0]++});
-      p.done[progKey]={r,t:pack.quiz.length};
-      setP(p);
-    }
-    return `<div class="card" style="text-align:center"><h2 style="margin-top:0">انتهى اختبار الحصة ${s.no} 🎉</h2><p style="font-size:1.4rem">نتيجتك: <b>${r}/${pack.quiz.length}</b></p><button class="btn pri" onclick="S.qm=false;render()">العودة لمحتوى الحصة</button> <button class="btn alt" onclick="go('dash')">شوف لوحتي</button></div>`;
-  }
-  return `<div class="card"><div class="row muted"><span>حصة ${s.no}: ${esc(s.title)}</span><span>سؤال ${S.qi+1} من ${pack.quiz.length}</span></div>
-   <div class="meter" style="margin:.5rem 0 1rem"><i style="width:${S.qi/pack.quiz.length*100}%;background:var(--cor)"></i></div>
-   <h3 class="en" dir="ltr" style="font-size:1.7rem">${esc(q.q)} <button class="chip" data-t="${esc(q.q)}" onclick="say(this.dataset.t)">🔊</button></h3>
-   ${q.o.map((o,i)=>`<button class="opt ${S.fb?(i===q.a?'right':(i===S.fb.i?'wrong':'')):''}" ${S.fb?'disabled':''} onclick="S.res[S.qi]=${i===q.a};S.fb={i:${i},ok:${i===q.a}};render()"><span dir="auto">${esc(o)}</span></button>`).join('')}
-   ${S.fb?`<p style="font-weight:700;color:${S.fb.ok?'var(--ok)':'var(--bad)'}">${S.fb.ok?'إجابة صحيحة ✓':'الإجابة الصحيحة: '+esc(q.o[q.a])}</p><button class="btn pri" onclick="S.qi++;S.fb=null;render()">${S.qi+1<pack.quiz.length?'التالي':'إنهاء'}</button>`:''}</div>`;
-}
-
 function dash(){
   if(!S.u)return login();
   const p=getP(),u=DB.users[S.u];
@@ -574,17 +684,15 @@ function dash(){
   const rows=Object.keys(p.sk).map(k=>{const [r,t]=p.sk[k];return {k,pc:Math.round(r/t*100),r,t}}),weak=rows.slice().sort((a,b)=>a.pc-b.pc)[0];
   const e=ev(S.u),lv=LV[e.level],r=e.ratings[e.ratings.length-1],ns=e.notes.filter(n=>n.vis).slice().reverse();
   const scores=e.scores.slice().reverse();
-  const voiceEntries=Object.entries(p.voiceSub||{}).filter(([,v])=>v&&v.done);
   return `<h2>أهلًا ${esc(u.n)} 👋</h2>
   <div class="muted">كود الطالب: <span class="en">${esc(u.code||S.u)}</span> · ${esc(gname(u.g))}${u.grp?' · '+esc(u.grp):''}${p.style?' · أسلوب التعلم: '+R2[p.style]:''}</div>
-  ${nextCard()}${lessonLinks()}${myRecord()}
+  ${nextCard()}${lessonLinks()}${statsView()}${myRecord()}
   <div class="card" style="margin-top:1rem"><h3>ملاحظات المدرس</h3>${ns.length?ns.map(n=>`<div style="border-top:2px dashed var(--bd);padding:.5rem 0"><span class="muted">${fd(n.d)}</span> ${n.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join(' ')}<p dir="auto" style="margin:.3rem 0 0">${esc(n.text)}</p></div>`).join(''):'<p class="muted">لا توجد ملاحظات بعد.</p>'}</div>
   ${DB.settings.showDashAnn?live().slice(0,5).map(annCard).join(''):''}
   <div class="grid" style="margin-top:1rem">
     <div class="card"><h3>تقدمك</h3><p style="margin:.3rem 0">أنجزت ${done} من ${quizSessions.length} اختبارات حصص</p><div class="meter"><i style="width:${quizSessions.length?done/quizSessions.length*100:0}%"></i></div></div>
-    <div class="card" style="background:#F0D58C;color:#1e1b4b"><h3>نقطة الضعف</h3><p style="margin:.3rem 0">${weak?(weak.pc<100?`ركّز على <b>${SKL[weak.k]||esc(weak.k)}</b> (${weak.pc}%).`:'ممتاز! كل مهاراتك 100%.'):'أنهِ أول اختبار لتظهر لك نقاط الضعف.'}</p></div>
+    <div class="card" style="background:#F0D58C;color:#1e1b4b"><h3>🌱 جوانب للتطوير</h3><p style="margin:.3rem 0">${weak?(weak.pc<100?`ركّز على <b>${SKL[weak.k]||esc(weak.k)}</b> (${weak.pc}%).`:'ممتاز! كل مهاراتك 100%.'):'أنهِ أول اختبار لتظهر لك نقاط الضعف.'}</p></div>
   </div>
-  ${voiceEntries.length?`<div class="card" style="margin-top:1rem"><h3>واجبات التحدث والتسجيل الصوتي المنجزة (${voiceEntries.length})</h3>${voiceEntries.map(([sk,v])=>`<div class="srow"><div><b>${esc(sk.replace(/^(.*:)?s/,(m,k)=>(k?planName(k.slice(0,-1))+' · ':'')+'حصة '))}</b> · <span class="muted">${fd(v.d)}</span>${v.link?` · <a href="${esc(safe(v.link))}" target="_blank" rel="noopener">رابط التسجيل</a>`:''}${v.notes?`<p dir="auto" style="margin:.25rem 0 0">${esc(v.notes)}</p>`:''}</div></div>`).join('')}</div>`:''}
   <h2>مهاراتك</h2><div class="card">${rows.length?rows.map(x=>`<div style="margin-bottom:.8rem"><div class="row"><b>${SKL[x.k]||esc(x.k)}</b><span class="muted">${x.pc}% (${x.r}/${x.t})</span></div><div class="meter"><i class="${x.pc<60?'low':''}" style="width:${x.pc}%"></i></div></div>`).join(''):'<span class="muted">لا توجد بيانات بعد.</span>'}</div>
   <h2>مستواي والدرجات والملاحظات</h2><div class="grid">
     <div class="card"><h3>مستواي</h3>${lv?`<p style="font-size:1.4rem;margin:.3rem 0"><span class="tag">${lv[0]}</span> <span class="en">${lv[1]}</span> · ${lv[2]}</p>`:'<p class="muted">لم يحدد المدرس مستواك بعد.</p>'}${u.levelHistory.length?`<div class="muted" style="font-size:.85rem;margin-top:.4rem">آخر تحديث: ${fd(u.levelHistory[u.levelHistory.length-1].d)}</div>`:''}</div>
@@ -613,14 +721,36 @@ function style(){
 // ================= admin =================
 function admin(){
   if(!S.t)return `<div class="card" style="max-width:380px;margin:2rem auto"><h2 style="margin-top:0">منطقة المدرس</h2><label>البريد الإلكتروني<input id="tem" type="email" dir="ltr" autocomplete="username"></label><label>كلمة السر<input id="tpw" type="password" autocomplete="current-password"></label><p style="color:var(--bad);margin:0 0 .6rem">${S.aerr}</p><button class="btn pri" onclick="tLogin()">دخول</button></div>`;
-  const T=[['plan60','الحصص والدروس'],['stu','الطلاب (حسب الصف)'],['cls','الحضور والاشتراكات'],['exams','الامتحانات'],['bank','بنك الأسئلة'],['anns','الإعلانات'],['set','الإعدادات و Backup']],lb=DB.settings.lb;
+  const T=[['plan60','الحصص والدروس'],['stu','الطلاب (حسب الصف)'],['cls','الحضور والاشتراكات'],['exams','الامتحانات'],['bank','بنك الأسئلة'],['anns','الإعلانات'],['set','الإعدادات و Backup'],['subs','📥 التسليمات']],lb=DB.settings.lb;
   return `<div class="row"><h2 style="margin:.5rem 0">لوحة تحكم المدرس</h2><button class="btn" onclick="tOut()">خروج المدرس</button></div><p class="muted" id="cloud">${cloudStatus()}</p>
   ${(!lb||Date.now()-lb>7*24*H)?`<div class="note" style="border-color:var(--bad)">⚠️ لم تأخذ نسخة احتياطية JSON منذ أكثر من أسبوع. افتح الإعدادات ← النسخ الاحتياطي.</div>`:''}
-  <div class="tabs">${T.map(t=>`<button class="chip ${S.tab===t[0]?'on':''}" style="font-size:1.05rem;padding:.35rem 1rem" onclick="S.tab='${t[0]}';S.editSessNo=null;S.aerr='';S.cf=null;render()">${t[1]}</button>`).join('')}</div>
-  ${S.tab==='plan60'?aPlans():S.tab==='stu'?aStu():S.tab==='cls'?aSheet():S.tab==='exams'?aExams():S.tab==='bank'?aBank():S.tab==='anns'?aAnns():aSet()}`;
+  <div class="tabs">${T.map(t=>`<button class="chip ${S.tab===t[0]?'on':''}" style="font-size:1.05rem;padding:.35rem 1rem" onclick="S.tab='${t[0]}';S.editSessNo=null;S.aerr='';S.cf=null;render()">${t[1]}${t[0]==='subs'?`<span id="subn">${newCount()?' ('+newCount()+')':''}</span>`:''}</button>`).join('')}</div>
+  ${S.tab==='subs'?aSubs():S.tab==='plan60'?aPlans():S.tab==='stu'?aStu():S.tab==='cls'?aSheet():S.tab==='exams'?aExams():S.tab==='bank'?aBank():S.tab==='anns'?aAnns():aSet()}`;
 }
 
 // ---- Admin Tab 1: Unified 60-Session Manager + Full Per-Session Content Editor ----
+function generatePlanDates(){
+  const start=$$v('p_start');
+  if(!start){S.aerr='اختر تاريخ أول حصة أولاً.';return render()}
+  const d0=new Date(start+'T00:00:00');
+  if(Number.isNaN(d0.getTime())){S.aerr='تاريخ البداية غير صالح.';return render()}
+  const days=(DB.courseMeta.defaultDays||[6,1,3]);
+  let cur=new Date(d0);
+  while(!days.includes(cur.getDay())||cur.getDay()===5){cur.setDate(cur.getDate()+1)}
+  DB.sessions60.forEach((s,idx)=>{
+    if(idx>0){
+      cur.setDate(cur.getDate()+1);
+      while(!days.includes(cur.getDay())||cur.getDay()===5){cur.setDate(cur.getDate()+1)}
+    }
+    const yyyy=cur.getFullYear(),mm=String(cur.getMonth()+1).padStart(2,'0'),dd=String(cur.getDate()).padStart(2,'0');
+    s.date=`${yyyy}-${mm}-${dd}`;
+  });
+  DB.courseMeta.startDate=start;
+  S.aerr='';rs();
+}
+function clearPlanDates(){DB.sessions60.forEach(s=>s.date='');DB.courseMeta.startDate='';rs()}
+function updSessDate(no,val){const s=getSess(no);if(s){s.date=val;save()}}
+function togSessDone(no){const s=getSess(no);if(s){s.done=!s.done;rs()}}
 function togSessPub(no){const s=getSess(no);if(s){s.pub=!(s.pub!==false);rs()}}
 function updSessNote(no,val){const s=getSess(no);if(s){s.notes=val;save()}}
 
@@ -639,31 +769,6 @@ const PA={
   media:s=>lines(s).map(l=>{const c=cells(l);return {k:c[0]||'',u:c[1]||'',l:c[2]||c[1]||''}}).filter(m=>m.u),
   quiz:s=>lines(s).map(l=>{const c=cells(l),sk=c.pop(),a=(+c.pop())-1,q=c.shift();return {q:q||'',o:c,a,s:sk||'general'}}).filter(x=>x.q&&x.o.length>=2&&x.a>=0&&x.a<x.o.length)
 };
-
-function handleSessPdfUpload(no, inputEl){
-  const s=getSess(no);if(!s||!inputEl||!inputEl.files)return;
-  const pk=normalizePack(s.pack,s.title);
-  const files=[...inputEl.files];
-  let idx=0;
-  function nextFile(){
-    if(idx>=files.length){s.pack=pk;rs();return}
-    const f=files[idx++];
-    if(f.type!=='application/pdf'&&!f.name.toLowerCase().endsWith('.pdf'))return nextFile();
-    const kb=Math.max(1,Math.round(f.size/1024));
-    const reader=new FileReader();
-    reader.onload=()=>{
-      pk.pdfs.push({
-        id:rid(),
-        name:f.name.replace(/\.pdf$/i,''),
-        url:String(reader.result||''),
-        sizeLabel:kb>1024?`${(kb/1024).toFixed(1)} MB`:`${kb} KB`
-      });
-      nextFile();
-    };
-    reader.readAsDataURL(f);
-  }
-  nextFile();
-}
 
 function addSessPdfByLink(no){
   const s=getSess(no);if(!s)return;
@@ -721,7 +826,8 @@ function saveSessPack(no){
     tasks:{order:$$v('se_order').split('\n').map(x=>x.trim()).filter(Boolean),blank:$$v('se_blank').split('\n').map(x=>x.trim()).filter(Boolean)},
     defs:PA.defs($$v('se_defs')),
     gram:$$v('se_gram'),
-    audioScript:PA.audio($$v('se_audio')),
+    audioScript:s.pack.audioScript||[],
+    qsec:+$$v('se_qsec')||30,
     homework:{
       written:$$v('se_hw_wr').trim(),
       voicePrompt:$$v('se_hw_vp').trim(),
@@ -752,7 +858,7 @@ function sessionInlineEditor(s){
     <div class="hw-box">
       <b>📄 رفع وإدارة ملفات PDF الخاصة بالطالب داخل الحصة (اطّلاع وتحميل)</b>
       <div style="margin-top:.45rem">
-        <label style="font-weight:700">رفع ملف PDF مباشرة من جهازك:<br><input type="file" accept="application/pdf,.pdf" multiple onchange="handleSessPdfUpload(${s.no},this)" style="margin-top:.25rem"></label>
+        <label style="font-weight:700">رفع ملف PDF (حتى 1.5 ميجا، والأكبر أضفه كرابط):<br><input type="file" accept="application/pdf,.pdf" multiple onchange="handleSessPdfUpload(${s.no},this)" style="margin-top:.25rem"></label>
       </div>
       <div class="grid" style="gap:.5rem;margin-top:.3rem">
         <label>عنوان ملف PDF<input id="pdf_link_name" placeholder="مثال: ملخص الحصة PDF"></label>
@@ -763,14 +869,8 @@ function sessionInlineEditor(s){
       ${pk.pdfs.length?`<div style="margin-top:.6rem">${pk.pdfs.map((p,i)=>`<div class="row srow"><span>📄 <b>${esc(p.name)}</b> ${p.sizeLabel?`<span class="muted">(${esc(p.sizeLabel)})</span>`:''}</span><button class="chip" onclick="removeSessPdf(${s.no},${i})">حذف الملف</button></div>`).join('')}</div>`:'<div class="muted" style="margin-top:.4rem;font-size:.88rem">لم تُرفع ملفات PDF لهذه الحصة بعد.</div>'}
     </div>
 
-    ${ta('se_audio','النص الصوتي للكلمات مع صورة لكل كلمة',TX.audio(pk.audioScript),'سطر لكل كلمة: word | syllables/stress | المعنى بالعربي | example sentence | رابط صورة أو اتركه فارغاً للصورة التلقائية',5,'ltr')}
-    <div class="row" style="justify-content:flex-start;margin-bottom:.6rem">
-      <span class="muted" style="font-size:.86rem">إرفاق صورة من الجهاز لآخر سطر في النص الصوتي:</span>
-      <input type="file" accept="image/*" style="width:auto;margin:0" onchange="handleWordPicUpload('se_audio',this)">
-    </div>
-
-    ${ta('se_hw_wr','الواجب الكتابي والمفردات',pk.homework.written,'حفظ الكلمات والتمارين الكتابية المطلوبة',2,'auto')}
-    ${ta('se_hw_vp','واجب التحدث والتسجيل الصوتي (Voice Prompt)',pk.homework.voicePrompt,'تعليمات مهمة التحدث والتسجيل الصوتي للطالب',2,'auto')}
+    ${ta('se_hw_wr','✍️ التاسك الكتابي (السؤال المطلوب)',pk.homework.written,'يكتب الطالب إجابته ويسلّمها داخل المنصة',2,'auto')}
+    ${ta('se_hw_vp','🎙️ أسئلة تاسك التحدث',pk.homework.voicePrompt,'سؤال في كل سطر. يرسل الطالب التسجيل على واتساب',2,'auto')}
     ${ta('se_hw_vs','نموذج استرشادي للتحدث الصوتي (Voice Sample)',pk.homework.voiceSample,'نموذج إنجليزي يقرأه أو يستمع إليه الطالب',2,'ltr')}
 
     ${ta('se_out','Learning outcomes (الأهداف)',pk.out.join('\n'),'سطر لكل هدف',2)}
@@ -780,12 +880,96 @@ function sessionInlineEditor(s){
     ${ta('se_gram','Grammar note (القواعد)',pk.gram,'نص حر (أسطر متعددة)',3,'auto')}
     ${ta('se_media','Media / worksheets (روابط يوتيوب أو صوت أو أنشطة)',TX.media(pk.media),'type | https://link | label (type: youtube, audio, link)',2)}
     ${ta('se_quiz','Quiz (اختبار الحصة)',TX.quiz(pk.quiz),'سؤال | خيار1 | خيار2 | خيار3 | رقم الإجابة الصحيحة | المهارة',5)}
+    <label><b>⏱️ مدة كل سؤال بالثواني</b><input id="se_qsec" type="number" min="5" max="600" value="${pk.qsec}"></label>
 
     <div style="margin-top:.5rem">
       <button class="btn pri" onclick="saveSessPack(${s.no})">حفظ محتوى الحصة</button>
       <button class="btn" onclick="S.editSessNo=null;S.aerr='';render()">إلغاء</button>
     </div>
   </div>`;
+}
+
+function aPlan60(){
+  const secs=[...new Map(DB.sessions60.map(x=>[x.sec,x.secAr])).entries()];
+  const doneN=DB.sessions60.filter(x=>x.done).length;
+  const filtered=DB.sessions60.filter(s=>{
+    if(S.apPhase!=='all'&&s.phase!==S.apPhase)return false;
+    if(S.apSec!=='all'&&s.sec!==S.apSec)return false;
+    if(S.apQ){const q=S.apQ.toLowerCase();return String(s.no).includes(q)||s.title.toLowerCase().includes(q)||s.secAr.toLowerCase().includes(q)}
+    return true;
+  });
+  const groups=groupSessionsByUnit(filtered);
+  return `<div class="card">
+    <div class="row"><div><h3 style="margin:0">إدارة الحصص ومحتواها بالكامل (أولى إعدادي — ترم أول · 60 حصة)</h3><span class="muted">كل بيانات الحصة (الشرح، الكلمات والصور، ملفات PDF، الواجب، والاختبار) مضمّنة مباشرة داخل كل حصة</span></div><span class="tag ok">المنجز: ${doneN} / 60</span></div>
+    <div class="row" style="justify-content:flex-start;margin-top:.6rem">
+      <label style="margin:0">تاريخ البداية: <input type="date" id="p_start" value="${esc(DB.courseMeta.startDate||'')}" style="width:auto;margin:0"></label>
+      <button class="btn pri" onclick="generatePlanDates()">توليد تواريخ الحصص (سبت/اثنين/أربعاء)</button>
+      ${cb('clrDates','clearPlanDates',null,'مسح التواريخ')}
+    </div>
+    <p style="color:var(--bad);margin:.3rem 0 0">${S.aerr}</p>
+    ${session90Box(true)}
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <div class="row" style="gap:.5rem;justify-content:flex-start">
+      <select onchange="S.apPhase=this.value;render()">
+        <option value="all" ${S.apPhase==='all'?'selected':''}>كل المراحل</option>
+        <option value="pre" ${S.apPhase==='pre'?'selected':''}>قبل الترم (التأسيس + Unit 1)</option>
+        <option value="term" ${S.apPhase==='term'?'selected':''}>داخل الترم (Units 2–6 + القصص + المراجعة)</option>
+      </select>
+      <select onchange="S.apSec=this.value;render()">
+        <option value="all" ${S.apSec==='all'?'selected':''}>كل الوحدات والأقسام</option>
+        ${secs.map(([k,v])=>`<option value="${k}" ${S.apSec===k?'selected':''}>${esc(v)}</option>`).join('')}
+      </select>
+      <input value="${esc(S.apQ)}" placeholder="بحث داخل الوحدات والحصص..." style="max-width:240px;margin:0" oninput="S.apQ=this.value;render()">
+    </div>
+  </div>
+  ${groups.map((g,idx)=>{
+    const uDone=g.items.filter(x=>x.done).length;
+    const firstNo=g.items[0].no,lastNo=g.items[g.items.length-1].no;
+    return `<details class="card" style="margin-top:.9rem;border-inline-start:12px solid ${g.phase==='pre'?'#4338ca':'#0d9488'}" ${S.apSec!=='all'||S.apQ||idx<2?'open':''}>
+      <summary style="cursor:pointer;list-style:none">
+        <div class="row">
+          <div>
+            <h3 style="margin:0;display:inline" dir="auto">${esc(g.secAr)}</h3>
+            <div style="margin-top:.25rem">
+              <span class="tag phase">${g.items.length} حصص (حصة ${firstNo} – ${lastNo})</span>
+              <span class="tag">الأسابيع: ${esc(g.weeksRange)}</span>
+            </div>
+          </div>
+          <span class="tag ${uDone===g.items.length?'ok':''}">${uDone} / ${g.items.length} منجزة</span>
+        </div>
+      </summary>
+      <div style="margin-top:.8rem;border-top:2px dashed var(--bd);padding-top:.4rem">
+        ${g.items.map(s=>{
+          const isEditing=(S.editSessNo===s.no);
+          const rich=hasRichPack(s);
+          return `<div class="srow">
+            <div class="row">
+              <div>
+                <span class="tag">حصة ${s.no}</span>
+                <span class="tag phase">أسبوع ${s.week}</span>
+                <span class="tag ${isPubSess(s)?'ok':''}">${isPubSess(s)?'منشور':'مخفي'}</span>
+                ${rich?'<span class="tag">محتوى مضاف</span>':''}
+                <b style="margin-inline-start:.3rem" dir="auto">${esc(s.title)}</b>
+              </div>
+              <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">
+                <button class="chip" onclick="togSessPub(${s.no})">${isPubSess(s)?'إخفاء':'نشر'}</button>
+                <button class="chip ${isEditing?'on':''}" onclick="S.editSessNo=(S.editSessNo===${s.no}?null:${s.no});S.aerr='';render()">${isEditing?'إغلاق المحرر':'✏️ تحرير محتوى الحصة'}</button>
+                <label class="tgl" style="font-weight:700;cursor:pointer;margin:0">
+                  <input type="checkbox" ${s.done?'checked':''} onchange="togSessDone(${s.no})"> تم ✓
+                </label>
+              </div>
+            </div>
+            <div class="grid" style="margin-top:.4rem;gap:.6rem">
+              <label style="margin:0;font-size:.88rem">التاريخ<input type="date" value="${esc(s.date||'')}" onchange="updSessDate(${s.no},this.value)" style="margin:.15rem 0 0"></label>
+              <label style="margin:0;font-size:.88rem">ملاحظة الحصة / الواجب<input value="${esc(s.notes||'')}" placeholder="مثال: تسميع 15 كلمة + ص 24" onchange="updSessNote(${s.no},this.value)" style="margin:.15rem 0 0"></label>
+            </div>
+            ${isEditing?sessionInlineEditor(s):''}
+          </div>`;
+        }).join('')}
+      </div>
+    </details>`;
+  }).join('')}`;
 }
 
 // ---- Admin Tab 2: Grade-First Students & Unique Codes ----
@@ -1020,10 +1204,10 @@ function nextCard(){
 }
 
 // ===== grades and terms =====
-const FIRSTPLAN='prep-0-t1';
-const curPlan=()=>S.v==='admin'?(S.aplan||FIRSTPLAN):S.st+'-'+S.gr+'-t'+(S.term||1);
-const planList=k=>(DB.plans||{})[k]||[];
-const skey=(no,k)=>{k=k||curPlan();return k+':s'+no};
+const OLDPLAN='prep-0-t1';
+const curPlan=()=>S.v==='admin'?(S.aplan||OLDPLAN):S.st+'-'+S.gr+'-t'+(S.term||1);
+const planList=k=>k===OLDPLAN?DB.sessions60:((DB.plans||{})[k]||[]);
+const skey=(no,k)=>{k=k||curPlan();return k===OLDPLAN?'s'+no:k+':s'+no};
 const planName=k=>gname(k.slice(0,-3))+' — '+(k.endsWith('t1')?'الترم الأول':'الترم الثاني');
 const planKeys=g=>[g+'-t1',g+'-t2'];
 function setTerm(t){Object.assign(S,{term:t,openSessNo:null,qm:false,previewPdf:null});render()}
@@ -1042,8 +1226,9 @@ function addLesson(){
 }
 function delLesson(no){const k=curPlan();DB.plans[k]=planList(k).filter(s=>s.no!==no);S.editSessNo=null;rs()}
 function aPlans(){
-  const k=S.aplan||FIRSTPLAN;
+  const k=S.aplan||OLDPLAN;
   const pick=`<div class="card"><label>الصف والترم <select onchange="setAPlan(this.value)">${GK.flatMap(g=>planKeys(g[0])).map(x=>`<option value="${x}" ${x===k?'selected':''}>${planName(x)}</option>`).join('')}</select></label></div>`;
+  if(k===OLDPLAN)return pick+aPlan60();
   return pick+planList(k).map(s=>{const ed=S.editSessNo===s.no;return `<div class="card" style="margin-top:.8rem"><div class="row"><div><span class="tag">حصة ${s.no}</span> <span class="tag ${isPubSess(s)?'ok':''}">${isPubSess(s)?'منشور':'مخفي'}</span> <b dir="auto">${esc(s.title)}</b></div>
     <div class="row"><button class="chip" onclick="togSessPub(${s.no})">${isPubSess(s)?'إخفاء':'نشر'}</button><button class="chip" onclick="S.editSessNo=${ed?'null':s.no};S.aerr='';render()">${ed?'إغلاق المحرر':'✏️ تحرير'}</button>${cb('dl'+s.no,'delLesson',[s.no],'حذف').replace(`'${s.no}'`,s.no)}</div></div>${ed?sessionInlineEditor(s):''}</div>`}).join('')+`<button class="btn pri" style="margin-top:1rem" onclick="addLesson()">➕ إضافة درس</button>`;
 }
@@ -1150,6 +1335,7 @@ const tasksEditor=p=>`<h3>أنشطة الحصة</h3><p class="muted">نشاطا 
 new MutationObserver(hydrate).observe(document.getElementById('app'),{childList:true,subtree:true});
 // ================= render =================
 function render(){
+  if(!S.t){const t=document.getElementById('toast');if(t)t.remove();S.lastNew=0}
   $('#tag').textContent=DB.settings.tag||'';
   nav();foot();
   if(S.v==='dash'&&!S.u)S.v='login';
@@ -1368,6 +1554,224 @@ function myRecord(){
   <div class="card" style="margin-top:1rem"><h3>تقرير ولي الأمر</h3><pre class="report">${esc(reportText(k))}</pre><button class="btn ok" onclick="shareReport()">📲 إرسال على واتساب</button></div>`;
 }
 
+
+// ===== timed test, writing task, speaking task, submissions, student stats =====
+const MAXPDF=1.5*1024*1024;
+const redoAt=(code,key)=>((ev(code).redo||{})[key])||0;
+const valid=(rec,code,key)=>rec&&!((rec.d||0)<redoAt(code,key))?rec:null;
+const lessonName=key=>{const m=/^(?:(.*):)?s(\d+)$/.exec(key)||[],k=m[1]||'prep-0-t1',s=planList(k).find(x=>x.no===+m[2]);return `${k.endsWith('t1')?'ترم 1':'ترم 2'} · حصة ${m[2]||''}${s?' — '+s.title:''}`};
+const waNum=()=>(DB.settings.wa||'').replace(/\D/g,'');
+
+// ---- timed test ----
+let tick=null;
+const qsec=p=>Math.min(600,Math.max(5,+p.qsec||30));
+function stopTick(){clearInterval(tick);tick=null}
+function startTest(no){
+  const s=getSess(no),key=skey(no),Q=s.pack.quiz,p=getP();
+  p.run=p.run||{};
+  const old=valid(p.run[key],S.u,key);
+  if(!old){
+    const d=p.done[key];
+    if(d){Object.entries(d.sk||{}).forEach(([k,[r,t]])=>{if(p.sk[k]){p.sk[k][0]-=r;p.sk[k][1]-=t;if(p.sk[k][1]<=0)delete p.sk[k]}});delete p.done[key]}
+    p.run[key]={d:Date.now(),i:0,r:[],order:shuffle(Q.map((q,i)=>i)),until:Date.now()+qsec(s.pack)*1000,left:0};
+    setP(p);
+  }
+  S.qm=true;S.testKey=key;render();
+}
+function answer(i){
+  const key=S.testKey,p=getP(),run=(p.run||{})[key],s=getSess(S.openSessNo);
+  if(!run||!s)return;
+  const Q=s.pack.quiz,qi=run.order[run.i],q=Q[qi];
+  if(q){run.r[run.i]=Date.now()<=run.until+1500&&i===q.a?1:0;run.i++;run.until=Date.now()+qsec(s.pack)*1000}
+  if(run.i>=run.order.length){
+    const sk={};run.order.forEach((n,j)=>{const k=(Q[n]||{}).s||'vocab';sk[k]=sk[k]||[0,0];sk[k][1]++;sk[k][0]+=run.r[j]||0});
+    Object.entries(sk).forEach(([k,[r,t]])=>{p.sk[k]=p.sk[k]||[0,0];p.sk[k][0]+=r;p.sk[k][1]+=t});
+    p.done[key]={r:run.r.filter(Boolean).length,t:run.order.length,d:Date.now(),left:run.left,sk,g:DB.users[S.u].g};
+  }
+  setP(p);render();
+}
+function quizView(s,pack){
+  stopTick();
+  const key=skey(s.no),p=getP(),run=(p.run||{})[key],done=valid(p.done[key],S.u,key);
+  if(done||!run)return `<div class="card" style="text-align:center"><h2 style="margin-top:0">تم تسليم الاختبار ✓</h2>${done?`<p style="font-size:1.4rem">نتيجتك: <b>${done.r}/${done.t}</b></p>`:''}<button class="btn pri" onclick="S.qm=false;render()">العودة للحصة</button> <button class="btn alt" onclick="S.qm=false;go('dash')">لوحتي</button></div>`;
+  const q=pack.quiz[run.order[run.i]],left=Math.max(0,Math.ceil((run.until-Date.now())/1000));
+  tick=setInterval(()=>{
+    const e=document.getElementById('timer');
+    if(!e){stopTick();return}
+    const l=Math.max(0,Math.ceil((run.until-Date.now())/1000));e.textContent=l;e.classList.toggle('low',l<=5);
+    if(l<=0){stopTick();answer(-1)}
+  },250);
+  const opts=shuffle((q?q.o:[]).map((o,i)=>[o,i]));
+  return `<div class="card test"><div class="row"><span class="muted">سؤال ${run.i+1} من ${run.order.length}</span><span class="timer"><b id="timer" class="${left<=5?'low':''}">${left}</b> ثانية</span></div>
+    <h3 class="en" dir="ltr" style="font-size:1.5rem">${esc(q?q.q:'')}</h3>${opts.map(([o,i])=>`<button class="opt" onclick="answer(${i})"><span dir="auto">${esc(o)}</span></button>`).join('')}</div>`;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&S.qm&&S.u&&S.v==='grade'){const p=getP(),run=(p.run||{})[S.testKey];if(run&&!p.done[S.testKey]){run.left++;setP(p)}}
+});
+function testCard(s,p){
+  if(!p.quiz.length)return '';
+  const key=skey(s.no);
+  if(!S.u)return '';
+  const done=valid(getP().done[key],S.u,key),run=valid((getP().run||{})[key],S.u,key);
+  return `<div class="card" style="margin-top:.85rem"><h3>⏱️ اختبار الحصة</h3>${done?`<p>سلّمت الاختبار. نتيجتك: <b>${done.r}/${done.t}</b></p>`:`<p>${p.quiz.length} أسئلة، لكل سؤال <b>${qsec(p)}</b> ثانية. محاولة واحدة، ولا رجوع للسؤال السابق، والخروج من الصفحة أثناء الاختبار يُسجَّل ويظهر للمدرس.</p><button class="btn pri" onclick="startTest(${s.no})">${run?'أكمل الاختبار':'ابدأ الاختبار'}</button>`}</div>`;
+}
+
+// ---- writing & speaking ----
+function draft(key,v){sv('draft:'+S.u+':'+key,v);const c=document.getElementById('wcount');if(c)c.textContent=v.length}
+function fit(p){
+  // keep the student's record under the database limit by dropping text of already-graded answers
+  const T=(ev(S.u).tasks)||{};
+  Object.keys(p.sub||{}).filter(k=>T[k]).sort((a,b)=>p.sub[a].d-p.sub[b].d).forEach(k=>{if(JSON.stringify(p).length>90000)p.sub[k].x=''});
+}
+async function submitWriting(no){
+  const key=skey(no),text=$$v('wtext').trim().slice(0,1500);
+  if(!text){alert('اكتب إجابتك أولاً.');return}
+  if(!confirm('بعد التسليم لا يمكن التعديل. تأكيد التسليم؟'))return;
+  const p=getP(),before=JSON.stringify(p);
+  p.sub=p.sub||{};p.sub[key]={x:text,d:Date.now(),no,g:DB.users[S.u].g};fit(p);
+  const btn=document.getElementById('wbtn');if(btn){btn.disabled=true;btn.textContent='جارٍ التسليم…'}
+  try{
+    const r=setP(p);
+    await Promise.race([Promise.resolve(r),new Promise((ok,no_)=>setTimeout(()=>no_(new Error('timeout')),15000))]);
+    render();
+  }catch(e){sv('p:'+S.u,JSON.parse(before));alert('لم يصل التسليم. تأكد من الإنترنت وحاول مرة أخرى (إجابتك محفوظة).');render()}
+}
+function sendSpeaking(no){
+  const ph=waNum(),key=skey(no),u=DB.users[S.u];
+  if(!ph){alert('رقم واتساب المدرس غير مضاف بعد.');return}
+  const p=getP();p.spk=p.spk||{};p.spk[key]={d:Date.now(),g:u.g};setP(p);
+  openWa(ph,`تاسك التحدث\nالطالب: ${u.n} (${S.u})\nالمرحلة: ${gname(u.g)}\nالدرس: ${lessonName(key)}\n(سأرفق التسجيل الصوتي الآن)`);
+  render();
+}
+function notifyTeacher(no){
+  const u=DB.users[S.u];openWa(waNum(),`سلّمت التاسك الكتابي ✅\nالطالب: ${u.n} (${S.u})\nالمرحلة: ${gname(u.g)}\nالدرس: ${lessonName(skey(no))}`);
+}
+function tasksCards(s,p){
+  const h=p.homework,key=skey(s.no);
+  if(!h.written&&!h.voicePrompt)return '';
+  const me=S.u,P=me?getP():{},sub=me&&valid((P.sub||{})[key],me,key),mark=me&&valid((ev(me).tasks||{})[key],me,key),sp=me&&valid((P.spk||{})[key],me,key);
+  const d=me?ld('draft:'+me+':'+key,''):'';
+  const q=h.voicePrompt.split('\n').map(x=>x.trim()).filter(Boolean);
+  return `${h.written?`<div class="card" style="margin-top:.85rem"><h3>✍️ التاسك الكتابي</h3><p dir="auto" style="white-space:pre-wrap">${esc(h.written)}</p>
+    ${!me?'<p class="muted">سجّل دخولك لتسليم التاسك.</p>':sub?`<p class="tag ok">✓ تم التسليم ${fdt(sub.d)}</p><div class="note" dir="auto" style="white-space:pre-wrap">${esc(sub.x)}</div>
+      ${mark&&mark.w!=null&&mark.d>=sub.d?`<p>درجتك: <b>${mark.w} / 10</b></p>`:'<p class="muted">في انتظار تصحيح المدرس.</p>'}${mark&&mark.fb?`<p dir="auto">💬 ${esc(mark.fb)}</p>`:''}
+      ${waNum()?`<button class="chip" onclick="notifyTeacher(${s.no})">📲 إبلاغ المدرس على واتساب</button>`:''}`
+    :`<textarea id="wtext" rows="6" dir="auto" maxlength="1500" aria-label="إجابتك" oninput="draft('${key}',this.value)">${esc(d)}</textarea><div class="row"><span class="muted"><span id="wcount">${d.length}</span> / 1500</span><button id="wbtn" class="btn ok" onclick="submitWriting(${s.no})">تسليم التاسك</button></div>`}</div>`:''}
+  ${q.length?`<div class="card" style="margin-top:.85rem"><h3>🎙️ تاسك التحدث</h3><p>ذاكر الأسئلة، وسجّل إجابتك رسالة صوتية على واتساب.</p><ol dir="ltr">${q.map(x=>`<li>${esc(x)} <button class="chip" data-t="${esc(x)}" onclick="say(this.dataset.t)">🔊</button></li>`).join('')}</ol>
+    ${h.voiceSample?`<div class="note"><b>نموذج:</b> <span dir="ltr">${esc(h.voiceSample)}</span> <button class="chip" data-t="${esc(h.voiceSample)}" onclick="say(this.dataset.t)">🔊</button></div>`:''}
+    ${me?`<button class="btn ok" onclick="sendSpeaking(${s.no})">📲 إرسال على واتساب</button>${sp?`<p class="muted">فتحت واتساب للإرسال ${fdt(sp.d)}</p>`:''}${mark&&mark.s!=null?`<p>درجة التحدث: <b>${mark.s} / 10</b></p>`:''}`:''}</div>`:''}`;
+}
+
+// ---- PDF files kept outside the lesson content ----
+async function openPdf(btn,url,name){
+  btn.disabled=true;const t=btn.textContent;btn.textContent='جارٍ التحميل…';
+  try{
+    const data=await getMedia(url.slice(2));if(!data)throw 0;
+    const bin=atob(data.split(',')[1]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+    const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([a],{type:'application/pdf'}));link.download=name+'.pdf';link.textContent='⬇️ فتح / حفظ الملف';link.className='btn alt';link.style.textDecoration='none';
+    btn.replaceWith(link);
+  }catch(e){btn.disabled=false;btn.textContent=t;alert('تعذر تحميل الملف.')}
+}
+function pdfListHtml(pdfs){
+  const L=(pdfs||[]).filter(p=>safePdfSrc(p.url));
+  if(!L.length)return '';
+  return `<div class="card" style="margin-top:.85rem"><h3>📄 المحتوى التعليمي (PDF)</h3>${L.map(p=>`<div class="srow row"><span dir="auto"><b>${esc(p.name)}</b> <span class="muted">${esc(p.sizeLabel||'')}</span></span>
+    ${/^m:/.test(p.url)?`<button class="btn alt" data-u="${esc(p.url)}" data-n="${esc(p.name)}" onclick="openPdf(this,this.dataset.u,this.dataset.n)">تحميل</button>`:`<a class="btn alt" style="text-decoration:none" href="${esc(p.url)}" ${/^data:/.test(p.url)?`download="${esc(p.name)}.pdf"`:''} target="_blank" rel="noopener">فتح</a>`}</div>`).join('')}</div>`;
+}
+async function handleSessPdfUpload(no,input){
+  const s=getSess(no);if(!s||!input.files)return;
+  const files=[...input.files];S.aerr='';
+  for(const f of files){
+    if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf')continue;
+    if(f.size>MAXPDF){S.aerr='الملف «'+f.name+'» أكبر من 1.5 ميجا. ارفعه على Google Drive وأضف رابطه.';continue}
+    try{
+      const data=(await readURL(f)).replace(/^data:[^;,]*/,'data:application/pdf');
+      const id=await putMedia(data);
+      s.pack.pdfs.push({id:rid(),name:f.name.replace(/\.pdf$/i,''),url:'m:'+id,sizeLabel:Math.ceil(f.size/1024)+' KB'});
+    }catch(e){S.aerr='تعذر رفع الملف: '+(e.code||e.message)}
+  }
+  rs();
+}
+
+// ---- lesson page ----
+function renderSessionFullPack(s){
+  const p=normalizePack(s.pack,s.title);
+  if(S.qm&&p.quiz.length)return `<div class="sess-pack">${quizView(s,p)}</div>`;
+  stopTick();
+  const sec=(t,b)=>b?`<div class="card" style="margin-top:.85rem"><h3>${t}</h3>${b}</div>`:'';
+  const links=p.media.filter(m=>safe(m.u)&&(m.k||'').toLowerCase()!=='pdf');
+  const words=p.vocab.filter(v=>v.w).length?p.vocab:p.audioScript.map(x=>({w:x.w,a:x.a,x:x.ex,img:x.img}));
+  const body=[
+    sec('ملخص الحصة',(p.summary?`<p dir="auto">${esc(p.summary)}</p>`:'')+p.diagrams.map(d=>`<div class="note" dir="auto" style="margin-top:.35rem">${esc(d)}</div>`).join('')),
+    pdfListHtml(p.pdfs),
+    sec('📚 الكلمات المستهدفة',words.length?vocabView(words):''),
+    sec('Learning outcomes',p.out.map(x=>`<p dir="ltr" style="margin:.2rem 0">✔ ${esc(x)}</p>`).join('')),
+    sec('Definitions',p.defs.map(d=>`<div class="srow"><b class="en" dir="ltr">${esc(d.t)}</b> <button class="chip" data-t="${esc(d.t+'. '+d.d)}" onclick="say(this.dataset.t)">🔊</button><div dir="ltr">${esc(d.d)}</div><div class="muted">${esc(d.a)}</div></div>`).join('')),
+    sec('القواعد',p.gram?`<div dir="auto" style="white-space:pre-wrap">${esc(p.gram)}</div>`:''),
+    sec('روابط',links.map(m=>`<a class="btn alt" style="display:inline-block;margin:.2rem;text-decoration:none" href="${esc(safe(m.u))}" target="_blank" rel="noopener">🔗 ${esc(m.l||m.u)}</a>`).join('')),
+    activitiesView(p),testCard(s,p),tasksCards(s,p)
+  ].join('');
+  return `<div class="sess-pack"><div class="row"><div><span class="tag">حصة ${s.no}</span> <b dir="auto">${esc(s.title)}</b></div><button class="chip" onclick="S.openSessNo=null;render()">إغلاق الحصة</button></div>
+    ${s.notes?`<div class="note" style="margin-top:.6rem" dir="auto">📝 ${esc(s.notes)}</div>`:''}${body.trim()?body:'<div class="note" style="margin-top:.6rem">سيتم إضافة محتوى هذه الحصة قريبًا.</div>'}</div>`;
+}
+
+// ---- teacher: submissions ----
+function submissions(){
+  const out=[];
+  Object.entries(DB.users).forEach(([code,u])=>{
+    const p=getP(code),T=ev(code).tasks||{};
+    const keys=new Set([...Object.keys(p.sub||{}),...Object.keys(p.spk||{}),...Object.keys(p.done||{}).filter(k=>p.done[k].d)]);
+    keys.forEach(key=>{
+      const sub=valid((p.sub||{})[key],code,key),spk=valid((p.spk||{})[key],code,key),done=valid(p.done[key],code,key),m=valid(T[key],code,key);
+      if(!sub&&!spk&&!done)return;
+      const need=Math.max(sub?sub.d:0,spk?spk.d:0);
+      out.push({code,u,key,sub,spk,done,m,d:Math.max(need,done?done.d:0),isNew:need>(m?m.d:0)});
+    });
+  });
+  return out.sort((a,b)=>(b.isNew-a.isNew)||b.d-a.d);
+}
+const newCount=()=>submissions().filter(x=>x.isNew).length;
+function gradeTask(code,key,i){
+  const num=id=>{const v=$$v(id+i);return v===''?null:Math.min(10,Math.max(0,+v))};
+  const e=ev(code);e.tasks=e.tasks||{};
+  const m={d:Date.now(),fb:$$v('tfb'+i).trim()},w=num('tw'),s=num('ts');
+  if(w!=null)m.w=w;if(s!=null)m.s=s;
+  e.tasks[key]=m;rs();
+}
+function allowRedo(code,key){const e=ev(code);e.redo=e.redo||{};e.redo[key]=Date.now();if(e.tasks)delete e.tasks[key];rs()}
+function aSubs(){
+  const L=submissions().filter(x=>!S.subG||x.u.g===S.subG).slice(0,60);
+  return `<div class="card"><div class="row"><label>المرحلة <select onchange="S.subG=this.value;render()"><option value="">كل المراحل</option>${gopts(S.subG)}</select></label><button class="btn" onclick="render()">🔄 تحديث القائمة</button></div></div>
+  ${L.map((x,i)=>`<div class="card" style="margin-top:.8rem"><div class="row"><div><b>${esc(x.u.n)}</b> <span class="en muted">${esc(x.code)}</span><br><span class="tag phase">${esc(gname(x.u.g))}</span> <span class="muted">${esc(lessonName(x.key))}</span></div>${x.isNew?'<span class="tag imp">جديد</span>':'<span class="tag ok">تمت المراجعة</span>'}</div>
+    ${x.done?`<p>⏱️ الاختبار: <b>${x.done.r}/${x.done.t}</b>${x.done.left?` <span class="tag imp">خرج من الصفحة ${x.done.left} مرة</span>`:''}</p>`:''}
+    ${x.sub?`<p class="muted">✍️ الكتابي · ${fdt(x.sub.d)}</p><div class="note" dir="auto" style="white-space:pre-wrap">${esc(x.sub.x)||'(حُذف النص بعد التصحيح لتوفير المساحة)'}</div>`:''}
+    ${x.spk?`<p class="muted">🎙️ فتح واتساب لإرسال التحدث · ${fdt(x.spk.d)} (تأكد من وصول التسجيل)</p>`:''}
+    ${x.sub||x.spk?`<div class="grid"><label>درجة الكتابة / 10<input id="tw${i}" type="number" min="0" max="10" value="${x.m&&x.m.w!=null?x.m.w:''}"></label><label>درجة التحدث / 10<input id="ts${i}" type="number" min="0" max="10" value="${x.m&&x.m.s!=null?x.m.s:''}"></label></div>
+    <label>ملاحظة للطالب<input id="tfb${i}" dir="auto" value="${esc(x.m?x.m.fb:'')}"></label><button class="btn ok" onclick="gradeTask('${x.code}','${x.key}',${i})">حفظ التصحيح</button>`:''}
+    ${cb('rd'+x.code+x.key,'allowRedo',[x.code,x.key],'السماح بإعادة المحاولة')}</div>`).join('')||'<p class="muted">لا توجد تسليمات بعد.</p>'}`;
+}
+function onProgress(){
+  const b=document.getElementById('subn'),n=newCount();
+  if(b)b.textContent=n?' ('+n+')':'';
+  if(n>(S.lastNew||0)){
+    let t=document.getElementById('toast');if(!t){t=document.createElement('button');t.id='toast';t.className='btn pri';document.body.appendChild(t)}
+    t.textContent='🔔 وصل تسليم جديد — اضغط للعرض';t.onclick=()=>{t.remove();S.tab='subs';go('admin')};
+  }
+  S.lastNew=n;
+}
+
+// ---- student statistics ----
+function statsView(){
+  const k=S.u,p=getP(),T=ev(k).tasks||{},items=[];
+  Object.entries(p.done||{}).forEach(([key,v])=>{if(valid(v,k,key)&&v.t)items.push({key,type:'اختبار',pc:Math.round(v.r/v.t*100),txt:v.r+'/'+v.t,d:v.d||0})});
+  Object.entries(T).forEach(([key,m])=>{if(!valid(m,k,key))return;if(m.w!=null)items.push({key,type:'كتابة',pc:m.w*10,txt:m.w+'/10',d:m.d});if(m.s!=null)items.push({key,type:'تحدث',pc:m.s*10,txt:m.s+'/10',d:m.d})});
+  items.sort((a,b)=>a.d-b.d);
+  const avg=t=>{const L=items.filter(x=>!t||x.type===t);return L.length?Math.round(L.reduce((a,x)=>a+x.pc,0)/L.length)+'%':'—'};
+  return `<h2>📊 إحصائية درجاتي</h2><div class="grid kpis">${[['المتوسط العام',avg()],['الاختبارات',avg('اختبار')],['الكتابة',avg('كتابة')],['التحدث',avg('تحدث')]].map(x=>`<div class="card kpi"><span class="muted">${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
+  <div class="card" style="margin-top:1rem">${items.length?`<div class="cols" dir="ltr">${items.slice(-10).map(x=>`<div class="col"><span>${x.pc}%</span><i class="${x.pc<60?'low':''}" style="height:${Math.max(4,x.pc)}px"></i></div>`).join('')}</div><p class="muted">آخر النتائج (الأقدم على اليسار)</p>
+    ${items.slice().reverse().slice(0,15).map(x=>`<div class="srow row"><span dir="auto">${x.type} · ${esc(lessonName(x.key))}</span><b>${x.txt}</b></div>`).join('')}`:'<p class="muted">ستظهر درجاتك هنا بعد أول اختبار أو تاسك.</p>'}</div>`;
+}
+
 var cloudStatus=window.cloudStatus||(()=>'');
 render();
 </script>
@@ -1397,7 +1801,7 @@ const L2G_FIREBASE_CONFIG = {
 
   function contentOf(){
     const s=Object.assign({},DB.settings);delete s.pin;delete s.lb;
-    return {plans:DB.plans||{},settings:s,anns:DB.anns,hw:DB.hw||[]};
+    return {courseMeta:DB.courseMeta,sessions60:DB.sessions60,plans:DB.plans||{},settings:s,anns:DB.anns,hw:DB.hw||[]};
   }
   function applyContent(c){
     if(!c)return;
@@ -1421,7 +1825,7 @@ const L2G_FIREBASE_CONFIG = {
     }catch(e){fail(e)}
   }
   save=function(){localSave();if(role==='teacher'&&ready){clearTimeout(timer);say_('جارٍ الحفظ…');timer=setTimeout(pushAll,800)}};
-  setP=function(p){localSetP(p);if(role==='student'&&ready)ref('progress/'+uid).set(JSON.stringify(p)).catch(fail)};
+  setP=function(p){localSetP(p);if(role!=='student'||!ready)return Promise.reject(new Error('offline'));const r=ref('progress/'+uid).set(JSON.stringify(p));r.catch(fail);return r};
 
   async function loadTeacher(){
     const [c,a]=await Promise.all([read('content'),read('admin')]);
@@ -1437,6 +1841,8 @@ const L2G_FIREBASE_CONFIG = {
         if(p)sv('p:'+code,p);
       }
       ready=true;say_('✓ متصل بالسحابة');
+      const pr=ref('progress'),ph=snap=>{const all=snap.val()||{};Object.entries(DB.users).forEach(([code,u])=>{if(u.uid&&all[u.uid])try{sv('p:'+code,JSON.parse(all[u.uid]))}catch(e){}});onProgress()};
+      pr.on('value',ph,fail);unsubs.push(()=>pr.off('value',ph));
     }else say_('السحابة فارغة. من «الإعدادات» اضغط «رفع بيانات هذا الجهاز».');
   }
   async function loadStudent(){
