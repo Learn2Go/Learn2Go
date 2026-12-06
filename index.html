@@ -115,6 +115,9 @@ input,textarea,select{border-width:1.5px}
 .savebar{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 #pgview{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column}.pgbar{display:flex;justify-content:space-between;align-items:center;padding:.5rem .8rem;background:#0F1B3D;color:#FAF7F0}#pgview iframe{flex:1;border:0;width:100%;background:#fff}
 .pics{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem;max-height:340px;overflow-y:auto}.pic{border:2px solid var(--bd);border-radius:10px;padding:0;background:#fff;cursor:pointer}.pic img{display:block;width:84px;height:84px;object-fit:cover;border-radius:8px}
+#wm{position:fixed;inset:0;z-index:2147483000;pointer-events:none;background-repeat:repeat}
+body.stu img{-webkit-touch-callout:none;-webkit-user-drag:none}
+@media print{body.stu>*{display:none!important}body.stu::before{content:'الطباعة غير متاحة';display:block;padding:2rem;font-size:1.4rem}}
 </style>
 </head>
 <body>
@@ -1255,8 +1258,22 @@ function render(){
   if(S.v==='dash'&&!S.u)S.v='login';
   const V={home,board,stage,grade,login,dash,style,admin};
   $('#app').innerHTML=(S.v==='admin'||S.v==='home'||S.v==='board'||(S.v==='grade'&&S.openSessNo&&S.u)||(S.v==='dash'&&DB.settings.showDashAnn)?'':banner())+V[S.v]();
-  popup();
+  popup();guard();
 }
+/* student protection: watermark with name+code, no copy/save/print (selecting words is still allowed) */
+const stuOn=()=>!!S.u&&!S.t;
+function guard(){
+  const on=stuOn();document.body.classList.toggle('stu',on);let w=document.getElementById('wm');
+  if(!on){if(w)w.remove();return}
+  const u=DB.users[S.u]||{},txt=(u.code||S.u)+' · Learn 2 Go',x=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='320' height='190'><text x='160' y='95' transform='rotate(-25 160 95)' text-anchor='middle' font-family='sans-serif' font-size='15' font-weight='700' fill='#777' fill-opacity='.2'>${x(txt)}</text></svg>`;
+  if(!w){w=document.createElement('div');w.id='wm';document.body.appendChild(w)}
+  w.style.backgroundImage=`url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+}
+['contextmenu','copy','cut','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{
+  if(!stuOn())return;const t=e.target&&e.target.closest?e.target.closest('input,textarea'):null;
+  if(t&&ev!=='dragstart')return;e.preventDefault();if(e.clipboardData)e.clipboardData.setData('text/plain','')}));
+document.addEventListener('keydown',e=>{if(stuOn()&&(e.ctrlKey||e.metaKey)&&/^[spu]$/i.test(e.key))e.preventDefault()});
 
 // ===== center management: attendance, subscriptions, exams, parent report =====
 const SKX={vocab:'Vocabulary',grammar:'Grammar',read:'Comprehension',trans:'Translation',write:'Writing'};
@@ -1973,7 +1990,7 @@ async function openPage(btn,url,name){
     const d=await getMedia(url.slice(2));if(!d)throw 0;
     const o=document.createElement('div');o.id='pgview';
     o.innerHTML=`<div class="pgbar"><b dir="auto"></b><button class="btn" onclick="closePage()">✕ إغلاق</button></div><iframe title="صفحة تفاعلية" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>`;
-    o.querySelector('b').textContent=name;o.querySelector('iframe').srcdoc=unb64(d);
+    o.querySelector('b').textContent=name;o.querySelector('iframe').srcdoc=unb64(d)+(stuOn()?'<style>img{-webkit-touch-callout:none;-webkit-user-drag:none}@media print{body{display:none}}</style><script>["contextmenu","copy","cut","dragstart"].forEach(function(n){document.addEventListener(n,function(e){if(!(e.target.closest&&e.target.closest("input,textarea")))e.preventDefault()})})<\/script>':'');
     document.body.appendChild(o);document.body.style.overflow='hidden';
   }catch(e){alert('تعذر تحميل الصفحة.')}
   btn.disabled=false;btn.textContent=t;
@@ -2044,7 +2061,12 @@ const L2G_FIREBASE_CONFIG = {
     }catch(e){fail(e)}
   }
   save=function(){localSave();if(role==='teacher'&&ready){clearTimeout(timer);say_('جارٍ الحفظ…');timer=setTimeout(pushAll,800)}};
-  setP=function(p){localSetP(p);if(role!=='student'||!ready)return Promise.reject(new Error('offline'));const r=ref('progress/'+uid).set(JSON.stringify(p));r.catch(fail);return r};
+  let mySess='';
+  setP=function(p){localSetP(p);if(role!=='student'||!ready)return Promise.reject(new Error('offline'));
+    const r=ref('progress/'+uid).transaction(cur=>{let c=null;try{c=cur?JSON.parse(cur):null}catch(e){}
+      if(c&&c.sess&&mySess&&c.sess!==mySess)return;   // another device took over: do not overwrite
+      p.sess=mySess;return JSON.stringify(p)});
+    r.catch(fail);return r};
 
   async function loadTeacher(){
     rev=(await ref('rev').once('value')).val()||0;stale=false;
@@ -2069,7 +2091,12 @@ const L2G_FIREBASE_CONFIG = {
     const me=await read('students/'+uid);
     if(!me){await auth.signOut();S.err='الحساب غير مفعّل. راجع المدرس.';return}
     DB.users={[me.code]:Object.assign({levelHistory:[]},me.user)};DB.ev={[me.code]:me.ev};
-    const p=await read('progress/'+uid);if(p)sv('p:'+me.code,p);
+    let p=await read('progress/'+uid);
+    mySess=Math.random().toString(36).slice(2)+Date.now().toString(36);   // one active device per student
+    try{p=Object.assign({},p||{},{sess:mySess});await ref('progress/'+uid).set(JSON.stringify(p))}catch(e){console.warn(e)}
+    if(p)sv('p:'+me.code,p);
+    const rr=ref('progress/'+uid),hh=snap=>{try{const v=JSON.parse(snap.val()||'{}');if(v.sess&&v.sess!==mySess){mySess='';S.err='تم تسجيل الدخول بحسابك من جهاز آخر، فتم إنهاء هذه الجلسة.';auth.signOut()}}catch(e){}};
+    rr.on('value',hh);unsubs.push(()=>rr.off('value',hh));
     S.u=me.code;ready=true;
     if(S.v==='login'){const n=S.pend;S.pend=null;if(n)Object.assign(S,{v:'grade',qm:false},n);else S.v='dash'}
   }
