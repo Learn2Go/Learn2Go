@@ -113,6 +113,7 @@ input,textarea,select{border-width:1.5px}
 .drop{display:block;border:2px dashed var(--bd);border-radius:12px;padding:.8rem;text-align:center}
 .savebar{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 #pgview{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column}.pgbar{display:flex;justify-content:space-between;align-items:center;padding:.5rem .8rem;background:#0F1B3D;color:#FAF7F0}#pgview iframe{flex:1;border:0;width:100%;background:#fff}
+.pics{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}.pic{border:2px solid var(--bd);border-radius:10px;padding:0;background:#fff;cursor:pointer}.pic img{display:block;width:84px;height:84px;object-fit:cover;border-radius:8px}
 </style>
 </head>
 <body>
@@ -446,6 +447,7 @@ function normalizeDB(raw){
   ['tag','tagAr','about'].forEach(k=>{const v=db.settings[k];if(v)db.settings[k]=v.replace(/\s*[—-]\s*bit by bit(\s*\([^)]*\))?/ig,'').replace(/bit by bit/ig,'step by step')});
   db.anns=(Array.isArray(raw.anns)?raw.anns:base.anns).filter(a=>!/bit by bit/i.test(a.text||''));
   ['hw','exams','bank'].forEach(k=>db[k]=Array.isArray(raw[k])?raw[k]:[]);
+  db.pixKey=typeof raw.pixKey==='string'?raw.pixKey:'';
   db.users=raw.users&&typeof raw.users==='object'?raw.users:base.users;
   db.ev=raw.ev&&typeof raw.ev==='object'?raw.ev:{};
   Object.keys(db.users).forEach(k=>{
@@ -1054,12 +1056,14 @@ function aSet(){
   <input id="s_wa" dir="ltr" value="${esc(s.wa)}" placeholder="رقم واتساب بالصيغة الدولية، مثل 971500000000"><input id="s_link" dir="ltr" value="${esc(s.link)}" placeholder="رابط الأكاديمية أو الصفحة (https://...)">
   <label class="tgl"><input type="checkbox" id="s_da" ${s.showDashAnn?'checked':''}> إظهار آخر إعلانين في لوحة الطالب</label><br><br>
   <label>نبذة عن الأكاديمية (About)<textarea id="s_about" rows="4" dir="ltr">${esc(s.about||ABOUT)}</textarea></label>
+  <label>مفتاح Pixabay لجلب صور الكلمات (اختياري، مجاني)<input id="s_pix" dir="ltr" autocomplete="off" value="${esc(DB.pixKey||'')}" placeholder="الصق المفتاح هنا"></label>
+  <p class="muted" style="margin:.2rem 0">من pixabay.com: سجّل حساب مجاني، افتح صفحة API Documentation وانسخ الـ Key. المفتاح بيتخزن في بيانات المدرس فقط.</p>
   <button class="btn pri" onclick="saveSet()">حفظ الإعدادات</button></div>
   <div class="card" style="margin-top:1rem"><h3>المزامنة السحابية</h3><p class="muted">أول مرة فقط: من الجهاز الذي عليه أحدث بياناتك.</p>${cb('up','uploadLocal',null,'رفع بيانات هذا الجهاز')}</div>
   <div class="card" style="margin-top:1rem"><h3>النسخ الاحتياطي (JSON Export / Import)</h3><p class="muted" style="margin:.2rem 0">كل بيانات الأكاديمية (خطة الـ 60 حصة ومحتواها الكامل والصور وملفات PDF والاختبارات، الإعلانات، الطلاب بالأكواد، الدرجات والتقييمات) محفوظة في هذا المتصفح. صدّر النسخة واحتفظ بها في ملف آمن.</p>
   <textarea id="bk" rows="5" dir="ltr" placeholder="JSON"></textarea><button class="btn pri" onclick="exp()">تجهيز النسخة</button> <button class="btn alt" onclick="dlBackup()">تنزيل ملف .json</button> <button class="btn" onclick="imp()">استعادة من النص</button> ${cb('reset','resetAll',null,'إعادة الضبط الافتراضي')}<p id="bm" class="muted"></p></div>`;
 }
-function saveSet(){const s=DB.settings;s.tag=$$v('s_tag');s.tagAr=$$v('s_tagar');s.about=$$v('s_about').trim();s.wa=$$v('s_wa').trim();const l=$$v('s_link').trim();s.link=safe(l)?l:'';s.showDashAnn=$('#s_da').checked;rs()}
+function saveSet(){const s=DB.settings;DB.pixKey=($$v('s_pix')||'').trim();s.tag=$$v('s_tag');s.tagAr=$$v('s_tagar');s.about=$$v('s_about').trim();s.wa=$$v('s_wa').trim();const l=$$v('s_link').trim();s.link=safe(l)?l:'';s.showDashAnn=$('#s_da').checked;rs()}
 function buildExportPayload(){const prog={};Object.keys(DB.users).forEach(i=>prog[i]=getP(i));DB.settings.lb=Date.now();save();return JSON.stringify({v:5,exportedAt:new Date().toISOString(),db:DB,prog})}
 function exp(){$('#bk').value=buildExportPayload();$('#bk').select();$('#bm').textContent='تم تجهيز النسخة في المربع — انسخها أو اضغط تنزيل ملف .json.'}
 function dlBackup(){
@@ -1190,7 +1194,7 @@ function vocabCard(v){
   <label>صورة الكلمة<input type="file" accept="image/*" onchange="pickImage(this)"></label>
   <div class="vp">${picture(v)}</div>
   <label>ملف النطق (صوت قصير)<input type="file" accept="audio/*" onchange="pickAudio(this)"></label>
-  <button type="button" class="chip" onclick="const c=this.closest('.vcard');playWord(c.dataset.au,c.querySelector('.vw').value)">▶️ تشغيل للتأكد</button> <span class="muted vm">${v.auId?'يوجد ملف صوت':''}</span></div>`;
+  <button type="button" class="chip" onclick="const c=this.closest('.vcard');playWord(c.dataset.au,c.querySelector('.vw').value)">▶️ تشغيل للتأكد</button> ${DB.pixKey?'<button type="button" class="chip" onclick="findPics(this)">🔍 هات صورة</button>':''}<div class="pics"></div> <span class="muted vm">${v.auId?'يوجد ملف صوت':''}</span></div>`;
 }
 const vocabEditor=L=>`<h3>Vocabulary Builder — الكلمات</h3><div id="vlist">${(L.length?L:[{}]).map(vocabCard).join('')}</div><button type="button" class="btn alt" onclick="document.getElementById('vlist').insertAdjacentHTML('beforeend',vocabCard())">➕ إضافة كلمة جديدة</button>`;
 async function attach(input,key,make){
@@ -1201,7 +1205,8 @@ async function attach(input,key,make){
   delete card.dataset.busy;
 }
 const readURL=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
-function pickImage(i){attach(i,'img',async f=>{const im=new Image();im.src=await readURL(f);await im.decode();const k=Math.min(1,360/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)})}
+const makeImg=async f=>{const im=new Image();im.src=await readURL(f);await im.decode();const k=Math.min(1,360/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)};
+function pickImage(i){attach(i,'img',makeImg)}
 function pickAudio(i){attach(i,'au',async f=>{if(f.size>150*1024)throw new Error('الملف أكبر من 150KB. سجّل مقطعًا أقصر.');return readURL(f)})}
 function readVocab(){
   return [...document.querySelectorAll('#vlist .vcard')].map(c=>{const q=s=>c.querySelector(s).value.trim(),old=JSON.parse(c.dataset.keep||'{}');
@@ -1693,13 +1698,58 @@ function nextCard(){
 }
 
 // ---- editor: paste a word list at once ----
+async function findPics(btn){
+  const card=btn.closest('.vcard'),w=card.querySelector('.vw').value.trim(),box=card.querySelector('.pics'),msg=card.querySelector('.vm');
+  if(!w){msg.textContent='اكتب الكلمة الأول.';return}
+  msg.textContent='جارٍ البحث…';box.innerHTML='';
+  try{
+    const r=await fetch('https://pixabay.com/api/?key='+encodeURIComponent(DB.pixKey)+'&q='+encodeURIComponent(w)+'&image_type=photo&safesearch=true&per_page=6&lang=en');
+    if(!r.ok)throw new Error(r.status===400?'المفتاح غير صحيح':r.status===429?'كثرة طلبات، جرّب بعد دقيقة':'خطأ '+r.status);
+    const d=await r.json();
+    if(!d.hits||!d.hits.length){msg.textContent='لا توجد صور لهذه الكلمة. جرّب كلمة أبسط أو ارفع صورة.';return}
+    msg.textContent='اختار صورة:';
+    box.innerHTML=d.hits.map((h,i)=>`<button type="button" class="pic" data-u="${esc(h.webformatURL)}" onclick="usePic(this)"><img src="${esc(h.previewURL)}" alt=""></button>`).join('');
+  }catch(e){msg.textContent='تعذر البحث: '+(e.message||'تأكد من الإنترنت')}
+}
+async function usePic(b){
+  const card=b.closest('.vcard'),box=card.querySelector('.pics'),msg=card.querySelector('.vm'),u=b.dataset.u;
+  msg.textContent='جارٍ التحميل…';
+  try{
+    const r=await fetch(u);if(!r.ok)throw new Error('تعذر تحميل الصورة');
+    const blob=await r.blob();box.innerHTML='';
+    await attach({closest:()=>card,files:[blob]},'img',makeImg);S.dirty=true;
+  }catch(e){msg.textContent='تعذر تحميل الصورة: '+(e.message||'')}
+}
+const wkey=w=>String(w||'').trim().toLowerCase();
+const findCard=w=>[...document.querySelectorAll('#vlist .vcard')].find(c=>wkey(c.querySelector('.vw').value)===wkey(w));
+function dropEmptyCards(){document.querySelectorAll('#vlist .vcard').forEach(c=>{if(!c.dataset.busy&&![...c.querySelectorAll('input:not([type=file])')].some(i=>i.value.trim())&&!c.dataset.img&&!c.dataset.au)c.remove()})}
 function pasteWords(){
-  const rows=$$v('bulkw').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(c=>c[0]);
+  const rows=$$v('bulkw').split('\n').map(l=>l.split(/\t|\|/).map(x=>x.trim())).filter(c=>c[0]);
   if(!rows.length)return;
-  const list=document.getElementById('vlist');
-  list.querySelectorAll('.vcard').forEach(c=>{if(!c.dataset.busy&&![...c.querySelectorAll('input:not([type=file]),textarea')].some(i=>i.value.trim())&&!c.querySelector('img,audio'))c.remove()});
-  rows.forEach(c=>list.insertAdjacentHTML('beforeend',vocabCard({w:c[0],a:c[1]||'',d:c[2]||''})));
-  document.getElementById('bulkw').value='';document.getElementById('bulkmsg').textContent='أُضيفت '+rows.length+' كلمة. اضغط «حفظ محتوى الحصة».';
+  dropEmptyCards();let add=0,upd=0;
+  rows.forEach(c=>{
+    const old=findCard(c[0]);
+    if(old){upd++;[['.va',c[1]],['.vd',c[2]]].forEach(([q,v])=>{const e=old.querySelector(q);if(v&&!e.value.trim())e.value=v})}
+    else{add++;document.getElementById('vlist').insertAdjacentHTML('beforeend',vocabCard({w:c[0],a:c[1]||'',d:c[2]||''}))}
+  });
+  document.getElementById('bulkw').value='';document.getElementById('bulkmsg').textContent=`أُضيفت ${add} كلمة${upd?' وتحدّثت '+upd:''}. اضغط «💾 حفظ».`;
+}
+// many pictures / sounds at once: a file named apple.jpg goes to the word "apple" (a new card is made if there is none)
+async function bulkFiles(input){
+  const files=[...input.files],m=document.getElementById('bulkmsg2');let n=0,fresh=0,bad=[];
+  dropEmptyCards();
+  for(const f of files){
+    const base=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').replace(/\s*\(\d+\)\s*$/,'').trim();
+    const img=f.type.startsWith('image/')||/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name),au=f.type.startsWith('audio/')||/\.(mp3|m4a|wav|ogg|aac)$/i.test(f.name);
+    if(!base||(!img&&!au)){bad.push(f.name);continue}
+    m.textContent=`جارٍ رفع ${++n} من ${files.length}…`;
+    let card=findCard(base);
+    if(!card){document.getElementById('vlist').insertAdjacentHTML('beforeend',vocabCard({w:base}));card=document.getElementById('vlist').lastElementChild;fresh++}
+    await attach({closest:()=>card,files:[f]},img?'img':'au',img?makeImg:async x=>{if(x.size>150*1024)throw new Error('أكبر من 150KB');return readURL(x)});
+    if(/تعذر/.test(card.querySelector('.vm').textContent))bad.push(f.name+' ('+card.querySelector('.vm').textContent+')');
+  }
+  input.value='';S.dirty=true;
+  m.textContent=`تم ${n-bad.length} ملف${fresh?'، منها '+fresh+' كلمة جديدة':''}. اضغط «💾 حفظ».${bad.length?' لم يُرفع: '+bad.join('، '):''}`;
 }
 const pdfRows=(no,pdfs)=>pdfs.length?pdfs.map((p,i)=>`<div class="row srow"><span>📄 <b dir="auto">${esc(p.name)}</b> <span class="muted">${esc(p.sizeLabel||'')}</span></span><button type="button" class="chip" onclick="removeSessPdf(${no},${i})">حذف الملف</button></div>`).join(''):'<div class="muted">لم تُرفع ملفات PDF بعد.</div>';
 // update only the file list, so text typed in the editor and not yet saved is not lost
@@ -1799,7 +1849,8 @@ function sessionInlineEditor(s){
      ${area('se_gram','شرح القاعدة (Grammar)',pk.gram,'auto',4)}
      ${rep_('media','فيديوهات وروابط',pk.media.filter(m=>(m.k||'').toLowerCase()!=='pdf'),'إضافة رابط')}
      <details ${pk.out.length||pk.diagrams.length||pk.visuals.length?'open':''}><summary><b>إضافات: الأهداف والمخططات والبطاقات</b></summary>${rep_('out','أهداف الحصة',pk.out,'هدف')}${rep_('diagrams','المخططات',pk.diagrams,'مخطط')}${rep_('visuals','الصور والبطاقات',pk.visuals,'بطاقة')}</details>`,
-    `<details class="note"><summary><b>⚡ الأسرع: الصق كل الكلمات مرة واحدة</b></summary><p class="muted">كلمة في كل سطر، ولو حبيت: <span dir="ltr">word | المعنى | definition</span></p><textarea id="bulkw" rows="5" dir="auto"></textarea><button type="button" class="btn alt" onclick="pasteWords();S.dirty=true">إضافة الكلمات</button> <span id="bulkmsg" class="muted"></span></details>
+    `<details class="note"><summary><b>⚡ الأسرع: الصق كل الكلمات مرة واحدة</b></summary><p class="muted">كلمة في كل سطر، ولو حبيت: <span dir="ltr">word | المعنى | definition</span>، أو الصق من Excel / Google Sheets مباشرة (3 أعمدة بالترتيب ده).</p><textarea id="bulkw" rows="5" dir="auto"></textarea><button type="button" class="btn alt" onclick="pasteWords();S.dirty=true">إضافة الكلمات</button> <span id="bulkmsg" class="muted"></span></details>
+     <details class="note"><summary><b>📦 ارفع صور وأصوات كتير مرة واحدة</b></summary><p class="muted">سمّي كل ملف باسم الكلمة: <span dir="ltr">apple.jpg</span> و <span dir="ltr">apple.mp3</span>. الملف بيروح للكلمة بنفس الاسم، ولو مفيش كلمة بالاسم ده بتتعمل بطاقة جديدة. الصوت لحد 150KB.</p><label class="drop">اختار الصور والأصوات<input type="file" accept="image/*,audio/*" multiple onchange="bulkFiles(this)"></label><p id="bulkmsg2" class="muted" role="status"></p></details>
      ${vocabEditor(pk.vocab)}
      <details ${pk.defs.length?'open':''}><summary><b>تعريفات (اختياري)</b></summary>${rep_('defs','التعريفات',pk.defs,'تعريف')}</details>`,
     `<p class="note">«وصّل» و«اسمع واختار» بيتعملوا لوحدهم من 3 كلمات فأكثر. هنا بتضيف النشاطين التانيين بس.</p>
@@ -1948,7 +1999,7 @@ const L2G_FIREBASE_CONFIG = {
       const t=await ref('rev').transaction(cur=>cur===null||cur===rev?rev+1:undefined);
       if(!t.committed)return clash();
       rev=t.snapshot.val();
-      const up={content:JSON.stringify(contentOf()),admin:JSON.stringify({users:noPw(DB.users),ev:DB.ev,exams:DB.exams||[],bank:DB.bank||[]})};
+      const up={content:JSON.stringify(contentOf()),admin:JSON.stringify({users:noPw(DB.users),ev:DB.ev,exams:DB.exams||[],bank:DB.bank||[],pixKey:DB.pixKey||''})};
       Object.entries(DB.users).forEach(([code,u])=>{
         if(!u.uid)return;
         const e=ev(code);
@@ -1969,7 +2020,7 @@ const L2G_FIREBASE_CONFIG = {
       // keep a copy of this device's data before replacing it with the cloud copy
       try{localStorage.setItem('l2g:backup-before-cloud',JSON.stringify(DB))}catch(e){}
       applyContent(c);
-      if(a){DB.users=a.users||{};DB.ev=a.ev||{};DB.exams=a.exams||[];DB.bank=a.bank||[];localSave()}
+      if(a){DB.users=a.users||{};DB.ev=a.ev||{};DB.exams=a.exams||[];DB.bank=a.bank||[];DB.pixKey=a.pixKey||'';localSave()}
       for(const [code,u] of Object.entries(DB.users)){
         if(!u.uid)continue;
         const p=await read('progress/'+u.uid);
