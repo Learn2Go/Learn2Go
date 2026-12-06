@@ -47,6 +47,7 @@ input[type=checkbox]{width:auto;margin:0}
 .st{color:#d4a200;letter-spacing:2px}
 .vr{display:grid;grid-template-columns:1.3fr .65fr 1.2fr auto;gap:.55rem;padding:.5rem 0;border-top:2px dashed var(--bd);align-items:center}
 .vr .ex{grid-column:1/-1;color:var(--mute)}
+.pic-set{display:inline-flex;gap:.3rem;flex-wrap:wrap;justify-content:center}.pthumb{position:relative;display:inline-block;margin:0 .2rem .3rem 0}.pdel{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:2px solid var(--bd);background:#fff;color:#c00;font-weight:700;line-height:1;cursor:pointer;padding:0}
 .word-pic{width:68px;height:68px;object-fit:cover;border:2.5px solid var(--bd);border-radius:8px;background:var(--paper)}
 .blur{filter:blur(7px);user-select:none}
 .tgl{display:inline-flex;gap:.35rem;align-items:center;margin:.2rem 0 .2rem .8rem}
@@ -85,7 +86,7 @@ input,textarea,select{border-width:1.5px}
 .hero img{width:130px;height:130px;border-radius:24px}.hero h2{font-size:1.9rem;color:#F0D58C;margin:.6rem 0}.hero .btn:not(.pri){background:transparent;color:#FAF7F0}
 .feat{text-align:center}.feat span{font-size:2rem}.feat p{margin:.2rem 0}
 .wcard,.vcard,.act{border:1px solid var(--bd);border-radius:12px;padding:.7rem;margin-top:.6rem;background:var(--paper)}
-.wcard{text-align:center;margin:0}.wcard .word-pic{width:100%;height:120px}
+.wcard .pic-set{display:flex}.wcard .pic-set .word-pic{flex:1;min-width:0}.wcard{text-align:center;margin:0}.wcard .word-pic{width:100%;height:120px}
 .act .word-pic{width:96px;height:96px}.built{min-height:2.4rem;border-bottom:2px dashed var(--bd);margin-bottom:.5rem}
 .vcard input[type=file]{font-size:.85rem}
 .kpi b{display:block;font-size:1.6rem}.kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
@@ -113,7 +114,7 @@ input,textarea,select{border-width:1.5px}
 .drop{display:block;border:2px dashed var(--bd);border-radius:12px;padding:.8rem;text-align:center}
 .savebar{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 #pgview{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column}.pgbar{display:flex;justify-content:space-between;align-items:center;padding:.5rem .8rem;background:#0F1B3D;color:#FAF7F0}#pgview iframe{flex:1;border:0;width:100%;background:#fff}
-.pics{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}.pic{border:2px solid var(--bd);border-radius:10px;padding:0;background:#fff;cursor:pointer}.pic img{display:block;width:84px;height:84px;object-fit:cover;border-radius:8px}
+.pics{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem;max-height:340px;overflow-y:auto}.pic{border:2px solid var(--bd);border-radius:10px;padding:0;background:#fff;cursor:pointer}.pic img{display:block;width:84px;height:84px;object-fit:cover;border-radius:8px}
 </style>
 </head>
 <body>
@@ -447,7 +448,7 @@ function normalizeDB(raw){
   ['tag','tagAr','about'].forEach(k=>{const v=db.settings[k];if(v)db.settings[k]=v.replace(/\s*[—-]\s*bit by bit(\s*\([^)]*\))?/ig,'').replace(/bit by bit/ig,'step by step')});
   db.anns=(Array.isArray(raw.anns)?raw.anns:base.anns).filter(a=>!/bit by bit/i.test(a.text||''));
   ['hw','exams','bank'].forEach(k=>db[k]=Array.isArray(raw[k])?raw[k]:[]);
-  db.pixKey=typeof raw.pixKey==='string'?raw.pixKey:'';
+  delete db.pixKey;
   db.users=raw.users&&typeof raw.users==='object'?raw.users:base.users;
   db.ev=raw.ev&&typeof raw.ev==='object'?raw.ev:{};
   Object.keys(db.users).forEach(k=>{
@@ -497,6 +498,9 @@ function ev(id){
 const getSess=no=>planList(curPlan()).find(x=>x.no===Number(no));
 const isPubSess=s=>s&&s.pub!==false;
 const isOpenSess=s=>!s.at||Date.now()>=s.at-2*H;
+/* a lesson is visible to a student only from 24h before its time; the teacher sees all */
+const shown=s=>isPubSess(s)&&(!!S.t||(!!S.u&&!!s.at&&Date.now()>=s.at-24*H));
+const NOLESSON='<p class="muted" style="margin-top:.8rem">الحصص بتظهر هنا قبل ميعادها بـ 24 ساعة، وبتفتح قبل الميعاد بساعتين. تابع إعلانات المدرس.</p>';
 const act=a=>(!a.from||Date.now()>=a.from)&&(!a.to||Date.now()<=a.to);
 function leftSess(s){const m=Math.ceil((s.at-2*H-Date.now())/60000);return m>=1440?Math.floor(m/1440)+' يوم':m>=60?Math.floor(m/60)+' ساعة':m+' دقيقة'}
 function go(v,o){Object.assign(S,{v,cf:null,previewPdf:null},o||{});render();window.scrollTo(0,0)}
@@ -515,15 +519,10 @@ function hasRichPack(s){
   );
 }
 
-function nextStudentCode(gradeKey){
-  const prefix=gradeKey==='prep-0'?'L2G-1P':('L2G-'+gradeKey.toUpperCase().replace('-',''));
-  const nums=Object.values(DB.users)
-    .map(u=>String(u.code||''))
-    .filter(c=>c.startsWith(prefix+'-'))
-    .map(c=>parseInt(c.split('-').pop(),10))
-    .filter(n=>!Number.isNaN(n));
-  const next=(nums.length?Math.max(...nums):0)+1;
-  return `${prefix}-${String(next).padStart(3,'0')}`;
+function nextStudentCode(){
+  /* short numeric codes: 1001, 1002 … (old codes keep working) */
+  const n=Object.values(DB.users).map(u=>String(u.code||'')).filter(c=>/^\d{4,6}$/.test(c)).map(Number);
+  return String(Math.max(1000,...n)+1);
 }
 
 function session90Box(compact){
@@ -596,7 +595,7 @@ function groupSessionsByUnit(list){
 
 function openSessionPack(no){
   const s=getSess(no);
-  if(!s||!isPubSess(s)||!isOpenSess(s))return;
+  if(!s||!shown(s)||!isOpenSess(s))return;
   if(!S.u){S.pend={st:S.st,gr:S.gr,term:S.term,openSessNo:no};return go('login')}
   S.openSessNo=no;S.qm=false;S.step=0;S.hide=false;
   render();window.scrollTo(0,0);
@@ -605,7 +604,7 @@ function openSessionPack(no){
 function grade1PrepTerm1Tab(){
   const secs=[...new Map(DB.sessions60.map(x=>[x.sec,x.secAr])).entries()];
   const filtered=DB.sessions60.filter(s=>{
-    if(!isPubSess(s))return false;
+    if(!shown(s))return false;
     if(S.pPhase!=='all'&&s.phase!==S.pPhase)return false;
     if(S.pSec!=='all'&&s.sec!==S.pSec)return false;
     if(S.pQ){const q=S.pQ.toLowerCase();return String(s.no).includes(q)||s.title.toLowerCase().includes(q)||s.secAr.toLowerCase().includes(q)}
@@ -614,9 +613,9 @@ function grade1PrepTerm1Tab(){
   const groups=groupSessionsByUnit(filtered);
   const doneN=DB.sessions60.filter(x=>x.done).length;
   return `<div class="card">
-    <div class="row"><div><h3 style="margin:0">حصص المنهج الكاملة — الصف الأول الإعدادي (الترم الأول)</h3><span class="muted">كل محتوى الحصة والصور والـ PDF والواجب والاختبار داخل الحصة نفسها · 60 حصة على 20 أسبوعًا</span></div><span class="tag ok">تم إنجاز ${doneN} / 60</span></div>
+    <div class="row"><div><h3 style="margin:0">حصص المنهج الكاملة — الصف الأول الإعدادي (الترم الأول)</h3><span class="muted">كل محتوى الحصة والصور والـ PDF والواجب والاختبار داخل الحصة نفسها${S.t?' · 60 حصة على 20 أسبوعًا':''}</span></div>${S.t?`<span class="tag ok">تم إنجاز ${doneN} / 60</span>`:`<span class="tag">حصص ظاهرة: ${filtered.length}</span>`}</div>
   </div>
-  <div class="card" style="margin-top:1rem">
+  ${S.t?`<div class="card" style="margin-top:1rem">
     <div class="row" style="gap:.5rem;justify-content:flex-start">
       <select onchange="S.pPhase=this.value;render()">
         <option value="all" ${S.pPhase==='all'?'selected':''}>كل المراحل (12 قسم / وحدة)</option>
@@ -629,7 +628,7 @@ function grade1PrepTerm1Tab(){
       </select>
       <input value="${esc(S.pQ)}" placeholder="بحث داخل الوحدات والحصص..." style="max-width:240px;margin:0" oninput="S.pQ=this.value;render()">
     </div>
-  </div>
+  </div>`:''}
   ${groups.map((g,idx)=>{
     const uDone=g.items.filter(x=>x.done).length;
     const firstNo=g.items[0].no,lastNo=g.items[g.items.length-1].no;
@@ -673,7 +672,7 @@ function grade1PrepTerm1Tab(){
         }).join('')}
       </div>
     </details>`;
-  }).join('')||'<div class="card" style="margin-top:1rem">لا توجد وحدات مطابقة للتصفية الحالية.</div>'}`;
+  }).join('')||'<div class="card" style="margin-top:1rem">لا توجد حصص ظاهرة حاليًا.'+NOLESSON+'</div>'}`;
 }
 
 function grade(){
@@ -686,7 +685,7 @@ function grade(){
 function dash(){
   if(!S.u)return login();
   const p=getP(),u=DB.users[S.u];
-  const quizSessions=planKeys(u.g).flatMap(k=>planList(k).filter(x=>isPubSess(x)&&x.pack&&x.pack.quiz&&x.pack.quiz.length).map(x=>({no:x.no,k})));
+  const quizSessions=planKeys(u.g).flatMap(k=>planList(k).filter(x=>shown(x)&&x.pack&&x.pack.quiz&&x.pack.quiz.length).map(x=>({no:x.no,k})));
   const done=quizSessions.filter(x=>p.done[skey(x.no,x.k)]).length;
   const rows=Object.keys(p.sk).map(k=>{const [r,t]=p.sk[k];return {k,pc:Math.round(r/t*100),r,t}}),weak=rows.slice().sort((a,b)=>a.pc-b.pc)[0];
   const e=ev(S.u),lv=LV[e.level],r=e.ratings[e.ratings.length-1],ns=e.notes.filter(n=>n.vis).slice().reverse();
@@ -859,6 +858,7 @@ function aPlan60(){
                 <span class="tag phase">أسبوع ${s.week}</span>
                 <span class="tag ${isPubSess(s)?'ok':''}">${isPubSess(s)?'منشور':'مخفي'}</span>
                 ${rich?'<span class="tag">محتوى مضاف</span>':''}
+                ${isPubSess(s)&&!s.at?'<span class="tag imp">بدون موعد = غير ظاهرة للطلبة</span>':''}
                 <b style="margin-inline-start:.3rem" dir="auto">${esc(s.title)}</b>
               </div>
               <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">
@@ -921,7 +921,7 @@ function aStu(){
   <div class="card" style="margin-top:1rem">
     <div class="row">
       <h3 style="margin:0">2️⃣ طلاب ${esc(gname(S.stuGrade))} (${visible.length})</h3>
-      <input value="${esc(S.stuQ)}" placeholder="بحث سريع بالكود (L2G-1P-001) أو الاسم..." style="max-width:290px;margin:0" oninput="S.stuQ=this.value;render()">
+      <input value="${esc(S.stuQ)}" placeholder="بحث سريع بالكود (1001) أو الاسم..." style="max-width:290px;margin:0" oninput="S.stuQ=this.value;render()">
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:.45rem;margin:.7rem 0">
       ${visible.length?visible.map(([k,u])=>`<button class="chip ${k===selId?'on':''}" style="${u.archived?'opacity:.6;text-decoration:line-through':''}" onclick="S.sel='${k}';S.cf=null;render()">${esc(u.n)} · <span class="en">${esc(u.code||k)}</span>${u.grp?' ('+esc(u.grp)+')':''}</button>`).join(''):'<span class="muted">لا يوجد طلاب مطابقون في هذا الصف.</span>'}
@@ -929,7 +929,7 @@ function aStu(){
     <details style="margin-top:.6rem;border-top:2px dashed var(--bd);padding-top:.6rem" ${!visible.length?'open':''}>
       <summary style="cursor:pointer;font-weight:700">➕ إضافة طالب جديد إلى ${esc(gname(S.stuGrade))}</summary>
       <div class="grid" style="margin-top:.5rem">
-        <label>كود الطالب الفريد<input id="nid" value="${esc(suggestedCode)}" dir="ltr" placeholder="L2G-1P-001"></label>
+        <label>كود الطالب الفريد<input id="nid" value="${esc(suggestedCode)}" dir="ltr" placeholder="1001"></label>
         <label>اسم الطالب<input id="nn" placeholder="الاسم ثلاثي أو ثنائي"></label>
         <label>المجموعة (اختياري)<input id="ngrp" placeholder="مثال: Group A"></label>
       </div>
@@ -1056,14 +1056,12 @@ function aSet(){
   <input id="s_wa" dir="ltr" value="${esc(s.wa)}" placeholder="رقم واتساب بالصيغة الدولية، مثل 971500000000"><input id="s_link" dir="ltr" value="${esc(s.link)}" placeholder="رابط الأكاديمية أو الصفحة (https://...)">
   <label class="tgl"><input type="checkbox" id="s_da" ${s.showDashAnn?'checked':''}> إظهار آخر إعلانين في لوحة الطالب</label><br><br>
   <label>نبذة عن الأكاديمية (About)<textarea id="s_about" rows="4" dir="ltr">${esc(s.about||ABOUT)}</textarea></label>
-  <label>مفتاح Pixabay لجلب صور الكلمات (اختياري، مجاني)<input id="s_pix" dir="ltr" autocomplete="off" value="${esc(DB.pixKey||'')}" placeholder="الصق المفتاح هنا"></label>
-  <p class="muted" style="margin:.2rem 0">من pixabay.com: سجّل حساب مجاني، افتح صفحة API Documentation وانسخ الـ Key. المفتاح بيتخزن في بيانات المدرس فقط.</p>
   <button class="btn pri" onclick="saveSet()">حفظ الإعدادات</button></div>
   <div class="card" style="margin-top:1rem"><h3>المزامنة السحابية</h3><p class="muted">أول مرة فقط: من الجهاز الذي عليه أحدث بياناتك.</p>${cb('up','uploadLocal',null,'رفع بيانات هذا الجهاز')}</div>
   <div class="card" style="margin-top:1rem"><h3>النسخ الاحتياطي (JSON Export / Import)</h3><p class="muted" style="margin:.2rem 0">كل بيانات الأكاديمية (خطة الـ 60 حصة ومحتواها الكامل والصور وملفات PDF والاختبارات، الإعلانات، الطلاب بالأكواد، الدرجات والتقييمات) محفوظة في هذا المتصفح. صدّر النسخة واحتفظ بها في ملف آمن.</p>
   <textarea id="bk" rows="5" dir="ltr" placeholder="JSON"></textarea><button class="btn pri" onclick="exp()">تجهيز النسخة</button> <button class="btn alt" onclick="dlBackup()">تنزيل ملف .json</button> <button class="btn" onclick="imp()">استعادة من النص</button> ${cb('reset','resetAll',null,'إعادة الضبط الافتراضي')}<p id="bm" class="muted"></p></div>`;
 }
-function saveSet(){const s=DB.settings;DB.pixKey=($$v('s_pix')||'').trim();s.tag=$$v('s_tag');s.tagAr=$$v('s_tagar');s.about=$$v('s_about').trim();s.wa=$$v('s_wa').trim();const l=$$v('s_link').trim();s.link=safe(l)?l:'';s.showDashAnn=$('#s_da').checked;rs()}
+function saveSet(){const s=DB.settings;s.tag=$$v('s_tag');s.tagAr=$$v('s_tagar');s.about=$$v('s_about').trim();s.wa=$$v('s_wa').trim();const l=$$v('s_link').trim();s.link=safe(l)?l:'';s.showDashAnn=$('#s_da').checked;rs()}
 function buildExportPayload(){const prog={};Object.keys(DB.users).forEach(i=>prog[i]=getP(i));DB.settings.lb=Date.now();save();return JSON.stringify({v:5,exportedAt:new Date().toISOString(),db:DB,prog})}
 function exp(){$('#bk').value=buildExportPayload();$('#bk').select();$('#bm').textContent='تم تجهيز النسخة في المربع — انسخها أو اضغط تنزيل ملف .json.'}
 function dlBackup(){
@@ -1116,9 +1114,9 @@ const planKeys=g=>[g+'-t1',g+'-t2'];
 function setTerm(t){Object.assign(S,{term:t,openSessNo:null,qm:false,previewPdf:null});render()}
 const termTabs=()=>`<div class="tabs">${[1,2].map(t=>`<button class="chip ${(S.term||1)===t?'on':''}" onclick="setTerm(${t})">${t===1?'الترم الأول':'الترم الثاني'}</button>`).join('')}</div>`;
 function planView(){
-  const L=planList(curPlan()).filter(isPubSess);
+  const L=planList(curPlan()).filter(shown);
   return L.map(s=>{const open=S.openSessNo===s.no;return `<div class="card" style="margin-top:.8rem"><div class="row"><div><span class="tag">حصة ${s.no}</span> <b dir="auto">${esc(s.title)}</b> ${S.u&&(getP().fin||{})[skey(s.no)]?'<span class="tag ok">✓ أنهيتها</span>':''}</div>
-    ${isOpenSess(s)?`<button class="btn ${open?'alt':'pri'}" onclick="${open?'S.openSessNo=null;S.previewPdf=null;render()':'openSessionPack('+s.no+')'}">${open?'إخفاء':'فتح الحصة'}</button>`:`<button class="btn" disabled>🔒 تفتح بعد ${leftSess(s)}</button>`}</div>${open?renderSessionFullPack(s):''}</div>`}).join('')||'<div class="card">لم تُضف دروس لهذا الترم بعد.</div>';
+    ${isOpenSess(s)?`<button class="btn ${open?'alt':'pri'}" onclick="${open?'S.openSessNo=null;S.previewPdf=null;render()':'openSessionPack('+s.no+')'}">${open?'إخفاء':'فتح الحصة'}</button>`:`<button class="btn" disabled>🔒 تفتح بعد ${leftSess(s)}</button>`}</div>${open?renderSessionFullPack(s):''}</div>`}).join('')||'<div class="card">'+(S.t?'لم تُضف دروس لهذا الترم بعد.':'لا توجد حصص ظاهرة حاليًا.'+NOLESSON)+'</div>';
 }
 function setAPlan(k){Object.assign(S,{aplan:k,editSessNo:null,aerr:''});render()}
 function addLesson(){
@@ -1180,19 +1178,28 @@ async function getMedia(id){
 function hydrate(){document.querySelectorAll('img[data-mid]').forEach(async i=>{const id=i.dataset.mid;i.removeAttribute('data-mid');try{const d=await getMedia(id);if(d)i.src=d}catch(e){}})}
 async function playWord(id,w){try{const d=id&&await getMedia(id);if(d)return await new Audio(d).play()}catch(e){}say(w)}
 const playBtn=(v,label)=>`<button type="button" class="chip" data-m="${esc(v.auId||'')}" data-w="${esc(v.w)}" onclick="playWord(this.dataset.m,this.dataset.w)">${label||'🔊'}</button>`;
-const picture=v=>(v.imgId?`<img class="word-pic" data-mid="${esc(v.imgId)}" alt="${esc(v.w)}">`:(v.img?`<img class="word-pic" src="${esc(resolveWordImg(v.w,v.img))}" alt="${esc(v.w)}">`:''))+(v.cr&&(v.imgId||v.img)?`<small class="muted" dir="auto" style="display:block;font-size:.65rem">📷 ${esc(v.cr)}</small>`:'');
+const picsOf=v=>Array.isArray(v.imgs)?v.imgs.filter(x=>x&&x.id):(v.imgId?[{id:v.imgId,cr:v.cr||''}]:[]);
+const picture=v=>{const L=picsOf(v);
+  if(!L.length)return v.img?`<img class="word-pic" src="${esc(resolveWordImg(v.w,v.img))}" alt="${esc(v.w)}">`:'';
+  const cr=L.map(x=>x.cr).filter(Boolean).join(' · ');
+  return `<span class="pic-set">${L.map(x=>`<img class="word-pic" data-mid="${esc(x.id)}" alt="${esc(v.w)}">`).join('')}</span>`+(cr?`<small class="muted" dir="auto" style="display:block;font-size:.65rem">📷 ${esc(cr)}</small>`:'')};
+const cardPics=c=>{try{return JSON.parse(c.dataset.imgs||'[]')}catch(e){return[]}};
+function drawPics(c){const L=cardPics(c);
+  c.querySelector('.vp').innerHTML=L.length?L.map((x,i)=>`<span class="pthumb"><img class="word-pic" data-mid="${esc(x.id)}" alt=""><button type="button" class="pdel" title="حذف الصورة" onclick="delPic(this,${i})">✕</button></span>`).join('')+(L.length>=4?'':'<small class="muted" style="display:block">تقدر تضيف صورة كمان (لحد 4)</small>'):'<small class="muted">لا توجد صورة بعد</small>';
+  hydrate()}
+function delPic(b,i){const c=b.closest('.vcard'),L=cardPics(c);L.splice(i,1);c.dataset.imgs=JSON.stringify(L);S.dirty=true;drawPics(c)}
 function vocabView(L){
   return `<button class="chip" onclick="S.hide=!S.hide;render()">${S.hide?'إظهار الترجمة':'إخفاء الترجمة (اختبر نفسك)'}</button><div class="grid" style="margin-top:.6rem">${L.map(v=>`<div class="wcard">${picture(v)}<div dir="ltr">${playBtn(v)} <b class="en">${esc(v.w)}</b></div>${v.d||v.x?`<div dir="ltr">${esc(v.d||v.x)}</div>`:''}${v.a?`<div class="${S.hide?'blur':''}">${esc(v.a)}</div>`:''}</div>`).join('')}</div>`;
 }
 function vocabCard(v){
   v=v||{};
-  return `<div class="vcard" data-keep="${esc(JSON.stringify(v))}" data-img="${esc(v.imgId||'')}" data-au="${esc(v.auId||'')}">
+  return `<div class="vcard" data-keep="${esc(JSON.stringify(v))}" data-imgs="${esc(JSON.stringify(picsOf(v)))}" data-au="${esc(v.auId||'')}">
   <div class="row"><b>بطاقة كلمة</b><button type="button" class="chip" onclick="if(confirm('حذف الكلمة؟'))this.closest('.vcard').remove()">حذف</button></div>
   <label>الكلمة (Word)<input class="vw" dir="ltr" value="${esc(v.w||'')}"></label>
   <label>English Definition<input class="vd" dir="ltr" value="${esc(v.d||v.x||'')}"></label>
   <label>الترجمة بالعربية (اختياري)<input class="va" value="${esc(v.a||'')}"></label>
-  <label>صورة الكلمة<input type="file" accept="image/*" onchange="pickImage(this)"></label>
-  <div class="vp">${picture(v)}</div>
+  <label>صورة الكلمة (تقدر تضيف أكتر من صورة، وتحذف أي صورة بـ ✕)<input type="file" accept="image/*" onchange="pickImage(this)"></label>
+  <div class="vp">${picsOf(v).length?picsOf(v).map((x,i)=>`<span class="pthumb"><img class="word-pic" data-mid="${esc(x.id)}" alt=""><button type="button" class="pdel" title="حذف الصورة" onclick="delPic(this,${i})">✕</button></span>`).join(''):(v.img?picture(v):'<small class="muted">لا توجد صورة بعد</small>')}</div>
   <label>ملف النطق (صوت قصير)<input type="file" accept="audio/*" onchange="pickAudio(this)"></label>
   <button type="button" class="chip" onclick="const c=this.closest('.vcard');playWord(c.dataset.au,c.querySelector('.vw').value)">▶️ تشغيل للتأكد</button> <button type="button" class="chip" onclick="findPics(this)">🔍 هات صورة</button><div class="pics"></div> <span class="muted vm">${v.auId?'يوجد ملف صوت':''}</span></div>`;
 }
@@ -1200,17 +1207,20 @@ const vocabEditor=L=>`<h3>Vocabulary Builder — الكلمات</h3><div id="vli
 async function attach(input,key,make){
   const card=input.closest('.vcard'),f=input.files[0],msg=card.querySelector('.vm');if(!f)return;
   msg.textContent='جارٍ الرفع…';card.dataset.busy=1;
-  try{const data=await make(f);card.dataset[key]=await putMedia(data);if(key==='img')card.dataset.cr='';msg.textContent='✓ تم الرفع';if(key==='img')card.querySelector('.vp').innerHTML=`<img class="word-pic" src="${data}" alt="">`}
+  try{const data=await make(f),id=await putMedia(data);
+    if(key==='img'){const L=cardPics(card);if(L.length>=4)throw new Error('الحد الأقصى 4 صور. احذف صورة الأول.');L.push({id,cr:''});card.dataset.imgs=JSON.stringify(L);drawPics(card)}
+    else card.dataset[key]=id;
+    msg.textContent='✓ تم الرفع';S.dirty=true}
   catch(e){msg.textContent='تعذر الرفع: '+(e.message||e.code)}
   delete card.dataset.busy;
 }
 const readURL=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
 const makeImg=async f=>{const im=new Image();im.src=await readURL(f);await im.decode();const k=Math.min(1,360/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)};
-function pickImage(i){attach(i,'img',makeImg)}
+function pickImage(i){const inp=i;attach(i,'img',makeImg).then(()=>{try{inp.value=''}catch(e){}})}
 function pickAudio(i){attach(i,'au',async f=>{if(f.size>150*1024)throw new Error('الملف أكبر من 150KB. سجّل مقطعًا أقصر.');return readURL(f)})}
 function readVocab(){
   return [...document.querySelectorAll('#vlist .vcard')].map(c=>{const q=s=>c.querySelector(s).value.trim(),old=JSON.parse(c.dataset.keep||'{}');
-    return Object.assign(old,{w:q('.vw'),d:q('.vd'),x:'',a:q('.va'),imgId:c.dataset.img||'',auId:c.dataset.au||'',cr:c.dataset.cr!==undefined?c.dataset.cr:(old.cr||'')})}).filter(v=>v.w);
+    return Object.assign(old,{w:q('.vw'),d:q('.vd'),x:'',a:q('.va'),imgs:cardPics(c),imgId:(cardPics(c)[0]||{}).id||'',cr:(cardPics(c)[0]||{}).cr||'',auId:c.dataset.au||''})}).filter(v=>v.w);
 }
 /* activities inside the lesson (practice, not graded) */
 function pickOne(btn,ok){const box=btn.closest('.act');box.querySelector('.fb').textContent=ok?'✓ صح':'✗ حاول تاني';box.querySelector('.fb').style.color=ok?'var(--ok)':'var(--bad)'}
@@ -1222,7 +1232,7 @@ function checkBlank(b){const box=b.closest('.act');pickOne(b,norm(box.querySelec
 function activitiesView(p){
   const V=p.vocab.filter(v=>v.w),T=p.tasks||{},out=[];
   if(V.length>=3){
-    const clue=V.filter(v=>v.imgId||v.d||v.a);
+    const clue=V.filter(v=>picsOf(v).length||v.d||v.a);
     if(clue.length)out.push('<h3>وصّل: أنهي كلمة؟</h3>'+shuffle(clue).slice(0,8).map(v=>`<div class="act">${picture(v)||`<div dir="auto">${esc(v.d||v.a)}</div>`}<div>${choices(v,V)}</div><b class="fb"></b></div>`).join(''));
     out.push('<h3>اسمع واختار</h3>'+shuffle(V).slice(0,8).map(v=>`<div class="act">${playBtn(v,'🔊 اسمع')} ${choices(v,V)} <b class="fb"></b></div>`).join(''));
   }
@@ -1645,7 +1655,7 @@ function togglePw(){const e=document.getElementById('pw');e.type=e.type==='passw
 function login(){
   return `<div class="card" style="max-width:420px;margin:2rem auto"><h2 style="margin-top:0">دخول الطالب</h2>
   <form onsubmit="event.preventDefault();doLogin()">
-  <label>كود الطالب<input id="uid" dir="ltr" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="L2G-1P-001"></label>
+  <label>كود الطالب<input id="uid" dir="ltr" autocomplete="username" autocorrect="off" spellcheck="false" placeholder="1001"></label>
   <label>كلمة السر<input id="pw" dir="ltr" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off"></label>
   <button type="button" id="eye" class="chip" onclick="togglePw()">👁️ إظهار كلمة السر</button>
   <p style="color:var(--bad);margin:.6rem 0">${S.err}</p><button class="btn pri" style="width:100%">دخول</button></form>
@@ -1655,7 +1665,7 @@ function login(){
 // ---- lesson page in steps ----
 function lessonPage(){
   const s=getSess(S.openSessNo);
-  if(!s||!isPubSess(s)||!isOpenSess(s)){S.openSessNo=null;return grade()}
+  if(!s||!shown(s)||!isOpenSess(s)){S.openSessNo=null;return grade()}
   return `<button class="btn" style="margin-top:1rem" onclick="closeLesson()">→ رجوع للحصص</button>${renderSessionFullPack(s)}`;
 }
 function closeLesson(){stopTick();go('grade',{openSessNo:null,qm:false})}
@@ -1689,7 +1699,7 @@ function renderSessionFullPack(s){
 function nextCard(){
   if(!S.u)return '';
   const p=getP();
-  const all=planKeys(DB.users[S.u].g).flatMap(k=>planList(k).filter(x=>isPubSess(x)&&isOpenSess(x)&&hasRichPack(x)).map(x=>({s:x,k})));
+  const all=planKeys(DB.users[S.u].g).flatMap(k=>planList(k).filter(x=>shown(x)&&isOpenSess(x)&&hasRichPack(x)).map(x=>({s:x,k})));
   const left=all.filter(x=>!(p.fin||{})[skey(x.s.no,x.k)]),n=left[0];
   const tests=all.filter(x=>x.s.pack.quiz.length&&!valid(p.done[skey(x.s.no,x.k)],S.u,skey(x.s.no,x.k))).length;
   const open=()=>{const [st,gr,t]=n.k.split('-');return `go('grade',{st:'${st}',gr:${gr},term:${t.slice(1)},openSessNo:${n.s.no},qm:false})`};
@@ -1698,37 +1708,18 @@ function nextCard(){
 }
 
 // ---- editor: paste a word list at once ----
-// picture sources: Pixabay (only if a key was saved), then Openverse, then Wikimedia Commons. None of them needs a key except Pixabay.
-const SRC=[
-  async q=>{
-    if(!DB.pixKey)return [];
-    const r=await fetch('https://pixabay.com/api/?key='+encodeURIComponent(DB.pixKey)+'&q='+encodeURIComponent(q)+'&per_page=6&safesearch=true');
-    if(!r.ok)return [];
-    return ((await r.json()).hits||[]).map(h=>({p:h.previewURL,u:h.webformatURL,c:'Pixabay'}));
-  },
-  async q=>{
-    const r=await fetch('https://api.openverse.org/v1/images/?q='+encodeURIComponent(q)+'&page_size=6&mature=false&license=cc0,pdm,by,by-sa&category=photograph');
-    if(!r.ok)return [];
-    return ((await r.json()).results||[]).filter(h=>h.thumbnail).map(h=>({p:h.thumbnail,u:h.thumbnail,c:[h.title,h.creator,(h.license||'').toUpperCase()&&'CC '+(h.license||'').toUpperCase()].filter(Boolean).join(' · ').slice(0,120)+' — Openverse'}));
-  },
-  async q=>{
-    const r=await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch='+encodeURIComponent('filetype:bitmap '+q)+'&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=400');
-    if(!r.ok)return [];
-    const pg=Object.values(((await r.json()).query||{}).pages||{});
-    return pg.filter(x=>x.imageinfo&&x.imageinfo[0]&&x.imageinfo[0].thumburl).slice(0,6).map(x=>{const m=x.imageinfo[0].extmetadata||{};return {p:x.imageinfo[0].thumburl,u:x.imageinfo[0].thumburl,c:[((m.Artist||{}).value||'').replace(/<[^>]*>/g,'').trim(),(m.LicenseShortName||{}).value].filter(Boolean).join(' · ').slice(0,120)+' — Wikimedia Commons'}});
-  }
-];
-async function pixSearch(q){
-  const r=await fetch('https://pixabay.com/api/?key='+encodeURIComponent(DB.pixKey)+'&q='+encodeURIComponent(q)+'&per_page=6&safesearch=true');
-  if(!r.ok)throw new Error(r.status===400?'مفتاح Pixabay غير صحيح':r.status===429?'كثرة طلبات':'خطأ '+r.status);
-  return ((await r.json()).hits||[]).map(h=>({p:h.previewURL,u:h.webformatURL}));
+// Openverse: open-licensed photos, no key needed
+async function openSearch(q){
+  const r=await fetch('https://api.openverse.org/v1/images/?q='+encodeURIComponent(q)+'&page_size=20&mature=false&category=photograph');
+  if(!r.ok)throw new Error('Openverse خطأ '+r.status);
+  return ((await r.json()).results||[]).filter(x=>x.thumbnail).slice(0,12).map(x=>({p:x.thumbnail,u:x.thumbnail,c:[x.title,x.creator,x.license&&'CC '+String(x.license).toUpperCase()].filter(Boolean).join(' · ').slice(0,120)}));
 }
 // Wikimedia Commons: no key needed
 async function wikiSearch(q){
-  const r=await fetch('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=15&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')+'&prop=imageinfo&iiprop=url|mime&iiurlwidth=360&format=json&origin=*');
+  const r=await fetch('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')+'&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=360&format=json&origin=*');
   if(!r.ok)throw new Error('خطأ '+r.status);
   const pages=Object.values(((await r.json()).query||{}).pages||{}).sort((a,b)=>a.index-b.index);
-  return pages.map(x=>(x.imageinfo||[])[0]).filter(i=>i&&/^image\/(jpeg|png)$/.test(i.mime)&&i.thumburl).slice(0,6).map(i=>({p:i.thumburl,u:i.thumburl}));
+  return pages.map(x=>(x.imageinfo||[])[0]).filter(i=>i&&/^image\/(jpeg|png)$/.test(i.mime)&&i.thumburl).slice(0,12).map(i=>{const m=i.extmetadata||{},a=((m.Artist||{}).value||'').replace(/<[^>]*>/g,'').trim(),l=(m.LicenseShortName||{}).value||'';return {p:i.thumburl,u:i.thumburl,c:[a,l,'Wikimedia Commons'].filter(Boolean).join(' · ').slice(0,120)}});
 }
 async function findPics(btn){
   const card=btn.closest('.vcard'),raw=card.querySelector('.vw').value,box=card.querySelector('.pics'),msg=card.querySelector('.vm');
@@ -1737,15 +1728,19 @@ async function findPics(btn){
   msg.textContent='جارٍ البحث عن «'+w+'»…';box.innerHTML='';
   const parts=w.split(' '),tries=[w];
   if(parts.length>1){tries.push(parts[parts.length-1]);tries.push(parts[0])}
-  const sources=[...(DB.pixKey?[pixSearch]:[]),wikiSearch];let hits=[],used='',err='';
+  let hits=[],used='',err='';
   try{
     for(const q of [...new Set(tries)]){
-      for(const f of sources){try{hits=await f(q)}catch(e){err=e.message;hits=[]}if(hits.length)break}
+      const R=await Promise.allSettled([wikiSearch(q),openSearch(q)]);
+      R.forEach(x=>{if(x.status==='rejected')err=x.reason.message});
+      const L=R.map(x=>x.status==='fulfilled'?x.value:[]),seen=new Set();
+      hits=[];for(let i=0;i<12;i++)L.forEach(a=>{if(a[i]&&!seen.has(a[i].u)){seen.add(a[i].u);hits.push(a[i])}});
+      hits=hits.slice(0,24);
       if(hits.length){used=q;break}
     }
     if(!hits.length){msg.textContent=err?'تعذر البحث: '+err:'ما لقيتش صور لـ «'+w+'». كلمة مجردة غالبًا. ارفع صورة بنفسك أو سيبها من غير صورة.';return}
     msg.textContent='اختار صورة'+(used!==w?' (البحث كان عن «'+used+'»)':'')+':';
-    box.innerHTML=hits.map(h=>`<button type="button" class="pic" data-u="${esc(h.u)}" onclick="usePic(this)"><img src="${esc(h.p)}" alt=""></button>`).join('');
+    box.innerHTML=hits.map(h=>`<button type="button" class="pic" data-u="${esc(h.u)}" data-c="${esc(h.c||'')}" onclick="usePic(this)"><img src="${esc(h.p)}" alt=""></button>`).join('');
   }catch(e){msg.textContent='تعذر البحث: '+(e.message||'تأكد من الإنترنت')}
 }
 async function usePic(b){
@@ -1754,12 +1749,14 @@ async function usePic(b){
   try{
     const r=await fetch(u);if(!r.ok)throw new Error('تعذر تحميل الصورة');
     const blob=await r.blob();box.innerHTML='';
-    await attach({closest:()=>card,files:[blob]},'img',makeImg);card.dataset.cr=b.dataset.c||'';S.dirty=true;
+    const before=cardPics(card).length;
+    await attach({closest:()=>card,files:[blob]},'img',makeImg);
+    const L=cardPics(card);if(L.length>before){L[L.length-1].cr=b.dataset.c||'';card.dataset.imgs=JSON.stringify(L)}S.dirty=true;
   }catch(e){msg.textContent='تعذر تحميل الصورة: '+(e.message||'')}
 }
 const wkey=w=>String(w||'').trim().toLowerCase();
 const findCard=w=>[...document.querySelectorAll('#vlist .vcard')].find(c=>wkey(c.querySelector('.vw').value)===wkey(w));
-function dropEmptyCards(){document.querySelectorAll('#vlist .vcard').forEach(c=>{if(!c.dataset.busy&&![...c.querySelectorAll('input:not([type=file])')].some(i=>i.value.trim())&&!c.dataset.img&&!c.dataset.au)c.remove()})}
+function dropEmptyCards(){document.querySelectorAll('#vlist .vcard').forEach(c=>{if(!c.dataset.busy&&![...c.querySelectorAll('input:not([type=file])')].some(i=>i.value.trim())&&!cardPics(c).length&&!c.dataset.au)c.remove()})}
 function pasteWords(){
   const rows=$$v('bulkw').split('\n').map(l=>l.split(/\t|\|/).map(x=>x.trim())).filter(c=>c[0]);
   if(!rows.length)return;
@@ -1876,7 +1873,7 @@ function sessionInlineEditor(s){
   const panes=[
     `<label>عنوان الحصة<input id="se_title" value="${esc(s.title)}" dir="auto"></label>
      <label>الحالة<br><select id="se_st"><option value="pub" ${isPubSess(s)?'selected':''}>ظاهرة للطلبة</option><option value="draft" ${isPubSess(s)?'':'selected'}>مخفية (لسه بتتجهز)</option></select></label><br>
-     <label>موعد فتح الحصة (اختياري، وبتفتح قبله بساعتين)<input type="datetime-local" id="se_at" value="${toIn(s.at)}"></label>`,
+     <label>موعد الحصة (لازم تحدده عشان تظهر للطلبة: بتظهر قبله بـ24 ساعة وتفتح قبله بساعتين)<input type="datetime-local" id="se_at" value="${toIn(s.at)}"></label>`,
     `${area('se_cc_sum','ملخص الحصة',pk.summary)}
      <h4>ملفات PDF</h4><label class="drop">📄 اختار ملف PDF (حتى 1.5 ميجا)<input type="file" accept="application/pdf,.pdf" multiple onchange="handleSessPdfUpload(${s.no},this)"></label>
      <div id="pdflist">${pdfRows(s.no,pk.pdfs)}</div><p id="pdferr" style="color:var(--bad);margin:.2rem 0"></p>
@@ -2036,7 +2033,7 @@ const L2G_FIREBASE_CONFIG = {
       const t=await ref('rev').transaction(cur=>cur===null||cur===rev?rev+1:undefined);
       if(!t.committed)return clash();
       rev=t.snapshot.val();
-      const up={content:JSON.stringify(contentOf()),admin:JSON.stringify({users:noPw(DB.users),ev:DB.ev,exams:DB.exams||[],bank:DB.bank||[],pixKey:DB.pixKey||''})};
+      const up={content:JSON.stringify(contentOf()),admin:JSON.stringify({users:noPw(DB.users),ev:DB.ev,exams:DB.exams||[],bank:DB.bank||[]})};
       Object.entries(DB.users).forEach(([code,u])=>{
         if(!u.uid)return;
         const e=ev(code);
@@ -2057,7 +2054,7 @@ const L2G_FIREBASE_CONFIG = {
       // keep a copy of this device's data before replacing it with the cloud copy
       try{localStorage.setItem('l2g:backup-before-cloud',JSON.stringify(DB))}catch(e){}
       applyContent(c);
-      if(a){DB.users=a.users||{};DB.ev=a.ev||{};DB.exams=a.exams||[];DB.bank=a.bank||[];DB.pixKey=a.pixKey||'';localSave()}
+      if(a){DB.users=a.users||{};DB.ev=a.ev||{};DB.exams=a.exams||[];DB.bank=a.bank||[];localSave()}
       for(const [code,u] of Object.entries(DB.users)){
         if(!u.uid)continue;
         const p=await read('progress/'+u.uid);
