@@ -1698,17 +1698,26 @@ function nextCard(){
 }
 
 // ---- editor: paste a word list at once ----
+async function pixSearch(q){
+  const r=await fetch('https://pixabay.com/api/?key='+encodeURIComponent(DB.pixKey)+'&q='+encodeURIComponent(q)+'&per_page=6&safesearch=true');
+  if(!r.ok)throw new Error(r.status===400?'المفتاح غير صحيح':r.status===429?'كثرة طلبات، جرّب بعد دقيقة':'خطأ '+r.status);
+  return (await r.json()).hits||[];
+}
 async function findPics(btn){
-  const card=btn.closest('.vcard'),w=card.querySelector('.vw').value.trim(),box=card.querySelector('.pics'),msg=card.querySelector('.vm');
-  if(!w){msg.textContent='اكتب الكلمة الأول.';return}
-  msg.textContent='جارٍ البحث…';box.innerHTML='';
+  const card=btn.closest('.vcard'),raw=card.querySelector('.vw').value,box=card.querySelector('.pics'),msg=card.querySelector('.vm');
+  // keep only the English part: "digital (adj) — رقمي" -> "digital"
+  const w=raw.replace(/\(.*?\)/g,' ').replace(/[^A-Za-z\s'-]/g,' ').replace(/\s+/g,' ').trim().slice(0,80);
+  if(!w){msg.textContent='اكتب الكلمة بالإنجليزي الأول.';return}
+  msg.textContent='جارٍ البحث عن «'+w+'»…';box.innerHTML='';
   try{
-    const r=await fetch('https://pixabay.com/api/?key='+encodeURIComponent(DB.pixKey)+'&q='+encodeURIComponent(w)+'&image_type=photo&safesearch=true&per_page=6&lang=en');
-    if(!r.ok)throw new Error(r.status===400?'المفتاح غير صحيح':r.status===429?'كثرة طلبات، جرّب بعد دقيقة':'خطأ '+r.status);
-    const d=await r.json();
-    if(!d.hits||!d.hits.length){msg.textContent='لا توجد صور لهذه الكلمة. جرّب كلمة أبسط أو ارفع صورة.';return}
-    msg.textContent='اختار صورة:';
-    box.innerHTML=d.hits.map((h,i)=>`<button type="button" class="pic" data-u="${esc(h.webformatURL)}" onclick="usePic(this)"><img src="${esc(h.previewURL)}" alt=""></button>`).join('');
+    const tries=[w];const parts=w.split(' ');
+    if(parts.length>1){tries.push(parts[parts.length-1]);tries.push(parts[0])}
+    if(/(ing|ed|ly)$/.test(w)&&parts.length===1)tries.push(w.replace(/(ing|ed|ly)$/,''));
+    let hits=[],used='';
+    for(const q of [...new Set(tries)]){hits=await pixSearch(q);if(hits.length){used=q;break}}
+    if(!hits.length){msg.textContent='ما لقيتش صور لـ «'+w+'». كلمة مجردة غالبًا. ارفع صورة بنفسك أو سيبها من غير صورة.';return}
+    msg.textContent='اختار صورة'+(used!==w?' (البحث كان عن «'+used+'»)':'')+':';
+    box.innerHTML=hits.map(h=>`<button type="button" class="pic" data-u="${esc(h.webformatURL)}" onclick="usePic(this)"><img src="${esc(h.previewURL)}" alt=""></button>`).join('');
   }catch(e){msg.textContent='تعذر البحث: '+(e.message||'تأكد من الإنترنت')}
 }
 async function usePic(b){
