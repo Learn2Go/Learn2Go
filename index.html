@@ -1180,7 +1180,7 @@ async function getMedia(id){
 function hydrate(){document.querySelectorAll('img[data-mid]').forEach(async i=>{const id=i.dataset.mid;i.removeAttribute('data-mid');try{const d=await getMedia(id);if(d)i.src=d}catch(e){}})}
 async function playWord(id,w){try{const d=id&&await getMedia(id);if(d)return await new Audio(d).play()}catch(e){}say(w)}
 const playBtn=(v,label)=>`<button type="button" class="chip" data-m="${esc(v.auId||'')}" data-w="${esc(v.w)}" onclick="playWord(this.dataset.m,this.dataset.w)">${label||'🔊'}</button>`;
-const picture=v=>v.imgId?`<img class="word-pic" data-mid="${esc(v.imgId)}" alt="${esc(v.w)}">`:(v.img?`<img class="word-pic" src="${esc(resolveWordImg(v.w,v.img))}" alt="${esc(v.w)}">`:'');
+const picture=v=>(v.imgId?`<img class="word-pic" data-mid="${esc(v.imgId)}" alt="${esc(v.w)}">`:(v.img?`<img class="word-pic" src="${esc(resolveWordImg(v.w,v.img))}" alt="${esc(v.w)}">`:''))+(v.cr&&(v.imgId||v.img)?`<small class="muted" dir="auto" style="display:block;font-size:.65rem">📷 ${esc(v.cr)}</small>`:'');
 function vocabView(L){
   return `<button class="chip" onclick="S.hide=!S.hide;render()">${S.hide?'إظهار الترجمة':'إخفاء الترجمة (اختبر نفسك)'}</button><div class="grid" style="margin-top:.6rem">${L.map(v=>`<div class="wcard">${picture(v)}<div dir="ltr">${playBtn(v)} <b class="en">${esc(v.w)}</b></div>${v.d||v.x?`<div dir="ltr">${esc(v.d||v.x)}</div>`:''}${v.a?`<div class="${S.hide?'blur':''}">${esc(v.a)}</div>`:''}</div>`).join('')}</div>`;
 }
@@ -1194,13 +1194,13 @@ function vocabCard(v){
   <label>صورة الكلمة<input type="file" accept="image/*" onchange="pickImage(this)"></label>
   <div class="vp">${picture(v)}</div>
   <label>ملف النطق (صوت قصير)<input type="file" accept="audio/*" onchange="pickAudio(this)"></label>
-  <button type="button" class="chip" onclick="const c=this.closest('.vcard');playWord(c.dataset.au,c.querySelector('.vw').value)">▶️ تشغيل للتأكد</button> ${DB.pixKey?'<button type="button" class="chip" onclick="findPics(this)">🔍 هات صورة</button>':''}<div class="pics"></div> <span class="muted vm">${v.auId?'يوجد ملف صوت':''}</span></div>`;
+  <button type="button" class="chip" onclick="const c=this.closest('.vcard');playWord(c.dataset.au,c.querySelector('.vw').value)">▶️ تشغيل للتأكد</button> <button type="button" class="chip" onclick="findPics(this)">🔍 هات صورة</button><div class="pics"></div> <span class="muted vm">${v.auId?'يوجد ملف صوت':''}</span></div>`;
 }
 const vocabEditor=L=>`<h3>Vocabulary Builder — الكلمات</h3><div id="vlist">${(L.length?L:[{}]).map(vocabCard).join('')}</div><button type="button" class="btn alt" onclick="document.getElementById('vlist').insertAdjacentHTML('beforeend',vocabCard())">➕ إضافة كلمة جديدة</button>`;
 async function attach(input,key,make){
   const card=input.closest('.vcard'),f=input.files[0],msg=card.querySelector('.vm');if(!f)return;
   msg.textContent='جارٍ الرفع…';card.dataset.busy=1;
-  try{const data=await make(f);card.dataset[key]=await putMedia(data);msg.textContent='✓ تم الرفع';if(key==='img')card.querySelector('.vp').innerHTML=`<img class="word-pic" src="${data}" alt="">`}
+  try{const data=await make(f);card.dataset[key]=await putMedia(data);if(key==='img')card.dataset.cr='';msg.textContent='✓ تم الرفع';if(key==='img')card.querySelector('.vp').innerHTML=`<img class="word-pic" src="${data}" alt="">`}
   catch(e){msg.textContent='تعذر الرفع: '+(e.message||e.code)}
   delete card.dataset.busy;
 }
@@ -1210,7 +1210,7 @@ function pickImage(i){attach(i,'img',makeImg)}
 function pickAudio(i){attach(i,'au',async f=>{if(f.size>150*1024)throw new Error('الملف أكبر من 150KB. سجّل مقطعًا أقصر.');return readURL(f)})}
 function readVocab(){
   return [...document.querySelectorAll('#vlist .vcard')].map(c=>{const q=s=>c.querySelector(s).value.trim(),old=JSON.parse(c.dataset.keep||'{}');
-    return Object.assign(old,{w:q('.vw'),d:q('.vd'),x:'',a:q('.va'),imgId:c.dataset.img||'',auId:c.dataset.au||''})}).filter(v=>v.w);
+    return Object.assign(old,{w:q('.vw'),d:q('.vd'),x:'',a:q('.va'),imgId:c.dataset.img||'',auId:c.dataset.au||'',cr:c.dataset.cr!==undefined?c.dataset.cr:(old.cr||'')})}).filter(v=>v.w);
 }
 /* activities inside the lesson (practice, not graded) */
 function pickOne(btn,ok){const box=btn.closest('.act');box.querySelector('.fb').textContent=ok?'✓ صح':'✗ حاول تاني';box.querySelector('.fb').style.color=ok?'var(--ok)':'var(--bad)'}
@@ -1698,26 +1698,54 @@ function nextCard(){
 }
 
 // ---- editor: paste a word list at once ----
+// picture sources: Pixabay (only if a key was saved), then Openverse, then Wikimedia Commons. None of them needs a key except Pixabay.
+const SRC=[
+  async q=>{
+    if(!DB.pixKey)return [];
+    const r=await fetch('https://pixabay.com/api/?key='+encodeURIComponent(DB.pixKey)+'&q='+encodeURIComponent(q)+'&per_page=6&safesearch=true');
+    if(!r.ok)return [];
+    return ((await r.json()).hits||[]).map(h=>({p:h.previewURL,u:h.webformatURL,c:'Pixabay'}));
+  },
+  async q=>{
+    const r=await fetch('https://api.openverse.org/v1/images/?q='+encodeURIComponent(q)+'&page_size=6&mature=false&license=cc0,pdm,by,by-sa&category=photograph');
+    if(!r.ok)return [];
+    return ((await r.json()).results||[]).filter(h=>h.thumbnail).map(h=>({p:h.thumbnail,u:h.thumbnail,c:[h.title,h.creator,(h.license||'').toUpperCase()&&'CC '+(h.license||'').toUpperCase()].filter(Boolean).join(' · ').slice(0,120)+' — Openverse'}));
+  },
+  async q=>{
+    const r=await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch='+encodeURIComponent('filetype:bitmap '+q)+'&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=400');
+    if(!r.ok)return [];
+    const pg=Object.values(((await r.json()).query||{}).pages||{});
+    return pg.filter(x=>x.imageinfo&&x.imageinfo[0]&&x.imageinfo[0].thumburl).slice(0,6).map(x=>{const m=x.imageinfo[0].extmetadata||{};return {p:x.imageinfo[0].thumburl,u:x.imageinfo[0].thumburl,c:[((m.Artist||{}).value||'').replace(/<[^>]*>/g,'').trim(),(m.LicenseShortName||{}).value].filter(Boolean).join(' · ').slice(0,120)+' — Wikimedia Commons'}});
+  }
+];
 async function pixSearch(q){
   const r=await fetch('https://pixabay.com/api/?key='+encodeURIComponent(DB.pixKey)+'&q='+encodeURIComponent(q)+'&per_page=6&safesearch=true');
-  if(!r.ok)throw new Error(r.status===400?'المفتاح غير صحيح':r.status===429?'كثرة طلبات، جرّب بعد دقيقة':'خطأ '+r.status);
-  return (await r.json()).hits||[];
+  if(!r.ok)throw new Error(r.status===400?'مفتاح Pixabay غير صحيح':r.status===429?'كثرة طلبات':'خطأ '+r.status);
+  return ((await r.json()).hits||[]).map(h=>({p:h.previewURL,u:h.webformatURL}));
+}
+// Wikimedia Commons: no key needed
+async function wikiSearch(q){
+  const r=await fetch('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=15&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')+'&prop=imageinfo&iiprop=url|mime&iiurlwidth=360&format=json&origin=*');
+  if(!r.ok)throw new Error('خطأ '+r.status);
+  const pages=Object.values(((await r.json()).query||{}).pages||{}).sort((a,b)=>a.index-b.index);
+  return pages.map(x=>(x.imageinfo||[])[0]).filter(i=>i&&/^image\/(jpeg|png)$/.test(i.mime)&&i.thumburl).slice(0,6).map(i=>({p:i.thumburl,u:i.thumburl}));
 }
 async function findPics(btn){
   const card=btn.closest('.vcard'),raw=card.querySelector('.vw').value,box=card.querySelector('.pics'),msg=card.querySelector('.vm');
-  // keep only the English part: "digital (adj) — رقمي" -> "digital"
   const w=raw.replace(/\(.*?\)/g,' ').replace(/[^A-Za-z\s'-]/g,' ').replace(/\s+/g,' ').trim().slice(0,80);
   if(!w){msg.textContent='اكتب الكلمة بالإنجليزي الأول.';return}
   msg.textContent='جارٍ البحث عن «'+w+'»…';box.innerHTML='';
+  const parts=w.split(' '),tries=[w];
+  if(parts.length>1){tries.push(parts[parts.length-1]);tries.push(parts[0])}
+  const sources=[...(DB.pixKey?[pixSearch]:[]),wikiSearch];let hits=[],used='',err='';
   try{
-    const tries=[w];const parts=w.split(' ');
-    if(parts.length>1){tries.push(parts[parts.length-1]);tries.push(parts[0])}
-    if(/(ing|ed|ly)$/.test(w)&&parts.length===1)tries.push(w.replace(/(ing|ed|ly)$/,''));
-    let hits=[],used='';
-    for(const q of [...new Set(tries)]){hits=await pixSearch(q);if(hits.length){used=q;break}}
-    if(!hits.length){msg.textContent='ما لقيتش صور لـ «'+w+'». كلمة مجردة غالبًا. ارفع صورة بنفسك أو سيبها من غير صورة.';return}
+    for(const q of [...new Set(tries)]){
+      for(const f of sources){try{hits=await f(q)}catch(e){err=e.message;hits=[]}if(hits.length)break}
+      if(hits.length){used=q;break}
+    }
+    if(!hits.length){msg.textContent=err?'تعذر البحث: '+err:'ما لقيتش صور لـ «'+w+'». كلمة مجردة غالبًا. ارفع صورة بنفسك أو سيبها من غير صورة.';return}
     msg.textContent='اختار صورة'+(used!==w?' (البحث كان عن «'+used+'»)':'')+':';
-    box.innerHTML=hits.map(h=>`<button type="button" class="pic" data-u="${esc(h.webformatURL)}" onclick="usePic(this)"><img src="${esc(h.previewURL)}" alt=""></button>`).join('');
+    box.innerHTML=hits.map(h=>`<button type="button" class="pic" data-u="${esc(h.u)}" onclick="usePic(this)"><img src="${esc(h.p)}" alt=""></button>`).join('');
   }catch(e){msg.textContent='تعذر البحث: '+(e.message||'تأكد من الإنترنت')}
 }
 async function usePic(b){
@@ -1726,7 +1754,7 @@ async function usePic(b){
   try{
     const r=await fetch(u);if(!r.ok)throw new Error('تعذر تحميل الصورة');
     const blob=await r.blob();box.innerHTML='';
-    await attach({closest:()=>card,files:[blob]},'img',makeImg);S.dirty=true;
+    await attach({closest:()=>card,files:[blob]},'img',makeImg);card.dataset.cr=b.dataset.c||'';S.dirty=true;
   }catch(e){msg.textContent='تعذر تحميل الصورة: '+(e.message||'')}
 }
 const wkey=w=>String(w||'').trim().toLowerCase();
