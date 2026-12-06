@@ -115,6 +115,9 @@ input,textarea,select{border-width:1.5px}
 .savebar{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 #pgview{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column}.pgbar{display:flex;justify-content:space-between;align-items:center;padding:.5rem .8rem;background:#0F1B3D;color:#FAF7F0}#pgview iframe{flex:1;border:0;width:100%;background:#fff}
 .pics{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem;max-height:340px;overflow-y:auto}.pic{border:2px solid var(--bd);border-radius:10px;padding:0;background:#fff;cursor:pointer}.pic img{display:block;width:84px;height:84px;object-fit:cover;border-radius:8px}
+.tt{width:100%;border-collapse:collapse}.tt th{background:var(--ind);color:var(--paper);padding:.5rem .4rem;font-size:.9rem}
+.tt td{padding:.5rem .4rem;border-top:1px solid var(--bd);text-align:center}.tt tbody tr[onclick]{cursor:pointer}
+.tt tr.sel td,.tt td.sel{box-shadow:inset 0 0 0 2px var(--teal)}.tt td.g{background:rgba(22,163,74,.3)}.tt td.y{background:rgba(234,179,8,.38)}.tt td.tot{font-weight:700;background:rgba(127,127,127,.12)}
 #wm{position:fixed;inset:0;z-index:2147483000;pointer-events:none;background-repeat:repeat}
 body.stu img{-webkit-touch-callout:none;-webkit-user-drag:none}
 @media print{body.stu>*{display:none!important}body.stu::before{content:'الطباعة غير متاحة';display:block;padding:2rem;font-size:1.4rem}}
@@ -215,114 +218,25 @@ function resolveWordImg(word, img){
 
 // ================= 60-session plan =================
 function build60(){
-  const blocks=[
-    {phase:'pre',phaseAr:'المرحلة الأولى: الشهر الذي يسبق الدراسة',sec:'foundation',secAr:'التأسيس ومراجعة الأساسيات',weeks:'1 - 2',items:[
-      [1,1,'تعارف + اختبار تحديد مستوى + شرح نظام المجموعة والمتابعة'],
-      [2,1,'مراجعة الجرامر الأساسي: Be / Have / Present Simple & Continuous'],
-      [3,1,'مراجعة Past Simple + Articles & Prepositions + مفردات أساسية'],
-      [4,2,'مهارات المذاكرة (حفظ الكلمات، طريقة قراءة الـ Reading) + اختبار قصير ومناقشة النتيجة']
-    ]},
-    {phase:'pre',phaseAr:'المرحلة الأولى: الشهر الذي يسبق الدراسة',sec:'u1',secAr:'Unit 1',weeks:'2 - 4',items:[
-      [5,2,'Key Vocabulary + Definitions'],
-      [6,2,'Expressions & Prepositions + Synonyms/Antonyms + Prefixes & Suffixes'],
-      [7,3,'Language Notes (الجزء الأول) + تدريبات'],
-      [8,3,'Language Notes (الجزء الثاني) + Check on Language Notes'],
-      [9,3,'Reading + Reading Skills'],
-      [10,4,'Listening + Speaking'],
-      [11,4,'Writing (Paragraph / Email)'],
-      [12,4,'حل Booklet + Quiz على الوحدة']
-    ]},
-    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'u2',secAr:'Unit 2',weeks:'5 - 6',items:[
-      [13,5,'Key Vocabulary + Expressions & Prepositions + Synonyms/Antonyms'],
-      [14,5,'Language Notes (الجرامر) + تدريبات'],
-      [15,5,'Reading + Reading Skills'],
-      [16,6,'Listening + Speaking'],
-      [17,6,'Writing (Paragraph / Email)'],
-      [18,6,'حل Booklet + Quiz قصير على الوحدة']
-    ]},
-    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'u3',secAr:'Unit 3',weeks:'7 - 8',items:[
-      [19,7,'Key Vocabulary + Expressions & Prepositions + Synonyms/Antonyms'],
-      [20,7,'Language Notes (الجرامر) + تدريبات'],
-      [21,7,'Reading + Reading Skills'],
-      [22,8,'Listening + Speaking'],
-      [23,8,'Writing (Paragraph / Email)'],
-      [24,8,'حل Booklet + Quiz قصير على الوحدة']
-    ]},
-    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'rev1',secAr:'Review 1 + امتحان الجزء الأول',weeks:'9',items:[
-      [25,9,'مراجعة Vocabulary + Language Notes لـ Units 1-3'],
-      [26,9,'حل Review 1 (Reading + Writing)'],
-      [27,9,'امتحان على الجزء الأول (Units 1-3) + مناقشة الإجابات']
-    ]},
-    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'s1',secAr:'Story 1',weeks:'10',items:[
-      [28,10,'Story 1 — قراءة الأحداث والشخصيات والمفردات'],
-      [29,10,'Story 1 — أسئلة الفهم + True/False + سؤال القصة في الامتحان']
-    ]},
-    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'u4',secAr:'Unit 4',weeks:'10 - 12',items:[
-      [30,10,'Key Vocabulary + Expressions & Prepositions + Synonyms/Antonyms'],
-      [31,11,'Language Notes (الجرامر) + تدريبات'],
-      [32,11,'Reading + Reading Skills'],
-      [33,11,'Listening + Speaking'],
-      [34,12,'Writing (Paragraph / Email)'],
-      [35,12,'حل Booklet + Quiz قصير على الوحدة']
-    ]},
-    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'u5',secAr:'Unit 5',weeks:'12 - 14',items:[
-      [36,12,'Key Vocabulary + Expressions & Prepositions + Synonyms/Antonyms'],
-      [37,13,'Language Notes (الجرامر) + تدريبات'],
-      [38,13,'Reading + Reading Skills'],
-      [39,13,'Listening + Speaking'],
-      [40,14,'Writing (Paragraph / Email)'],
-      [41,14,'حل Booklet + Quiz قصير على الوحدة']
-    ]},
-    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'u6',secAr:'Unit 6',weeks:'14 - 16',items:[
-      [42,14,'Key Vocabulary + Expressions & Prepositions + Synonyms/Antonyms'],
-      [43,15,'Language Notes (الجرامر) + تدريبات'],
-      [44,15,'Reading + Reading Skills'],
-      [45,15,'Listening + Speaking'],
-      [46,16,'Writing (Paragraph / Email)'],
-      [47,16,'حل Booklet + Quiz قصير على الوحدة']
-    ]},
-    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'rev2',secAr:'Review 2 + امتحان الجزء الثاني',weeks:'16 - 17',items:[
-      [48,16,'مراجعة Vocabulary + Language Notes لـ Units 4-6'],
-      [49,17,'حل Review 2 (Reading + Writing)'],
-      [50,17,'امتحان على الجزء الثاني (Units 4-6) + مناقشة الإجابات']
-    ]},
-    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'s2',secAr:'Story 2',weeks:'17 - 18',items:[
-      [51,17,'Story 2 — قراءة الأحداث والشخصيات والمفردات'],
-      [52,18,'Story 2 — أسئلة الفهم + True/False + سؤال القصة في الامتحان']
-    ]},
-    {phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي',sec:'final',secAr:'المراجعة النهائية',weeks:'18 - 20',items:[
-      [53,18,'جرامر Units 1-3'],
-      [54,18,'جرامر Units 4-6'],
-      [55,19,'Vocabulary + Reading skills'],
-      [56,19,'Listening + Writing'],
-      [57,19,'مراجعة القصتين (Story 1 & Story 2)'],
-      [58,20,'امتحان نموذجي كامل (1)'],
-      [59,20,'امتحان نموذجي كامل (2)'],
-      [60,20,'تصحيح الامتحانين + علاج نقط الضعف']
-    ]}
-  ];
-
-  const out=[];
-  blocks.forEach(b=>{
-    b.items.forEach(([no,week,title])=>{
-      const basePack={
-        summary:'',diagrams:[],visuals:[],pdfs:[],
-        out:[],vocab:[],defs:[],gram:'',
-        audioScript:[],
-        homework:{written:'',voicePrompt:'',voiceSample:''},
-        media:[],quiz:[]
-      };
-      const extra=basePack;
-      out.push({
-        no,week,weeksRange:b.weeks,
-        phase:b.phase,phaseAr:b.phaseAr,
-        sec:b.sec,secAr:b.secAr,
-        title,date:'',done:false,notes:'',
-        pub:true,at:0,
-        pack:extra
-      });
-    });
-  });
+  /* Term 1, first prep: 69 sessions, 3 per week, 75 min (70 + 5 break) */
+  const PRE='المرحلة الأولى: قبل الدراسة',TERM='المرحلة الثانية: الترم الدراسي';
+  const M={1:[1,2,2,1,1,1],2:[2,2,2,1,2,2],3:[2,2,2,2,2,2],4:[2,2,2,1,2,1],5:[1,1,2,1,1,1],6:[1,1,1,1,1,1]};
+  const intro=['تعارف + اختبار تحديد مستوى + شرح نظام المجموعة والمتابعة','مراجعة الجرامر الأساسي: Be / Have / Present Simple & Continuous'];
+  const out=[];let no=0;
+  const add=(b,title,extra)=>{no++;out.push(Object.assign({no,week:Math.ceil(no/3),weeksRange:'',phase:b.phase,phaseAr:b.phaseAr,sec:b.sec,secAr:b.secAr,title,date:'',done:false,notes:'',pub:true,at:0,
+    pack:{summary:'',diagrams:[],visuals:[],pdfs:[],out:[],vocab:[],defs:[],gram:'',audioScript:[],homework:{written:'',voicePrompt:'',voiceSample:''},media:[],quiz:[]}},extra||{}))};
+  const blk=(sec,secAr,phase,n,fn)=>{const b={sec,secAr,phase,phaseAr:phase==='pre'?PRE:TERM};for(let k=0;k<n;k++)add(b,fn(k))};
+  blk('foundation','تعارف ومراجعة','pre',2,k=>intro[k]);
+  for(let u=1;u<=6;u++){
+    const b={sec:'u'+u,secAr:'Unit '+u,phase:u===1?'pre':'term',phaseAr:u===1?PRE:TERM};
+    M[u].forEach((n,li)=>{for(let k=0;k<n;k++)add(b,`Unit ${u} — Lesson ${li+1}`+(n>1?` (الحصة ${k+1} من ${n})`:''),{u,l:li+1})});
+    if(u===3)blk('rev1','Review 1','term',2,k=>`Review 1 — الحصة ${k+1} من 2`);
+    if(u===6)blk('rev2','Review 2','term',2,k=>`Review 2 — الحصة ${k+1} من 2`);
+  }
+  blk('final','مراجعة نهائية شاملة','term',6,k=>`مراجعة نهائية شاملة — الحصة ${k+1} من 6`);
+  blk('spare','احتياطي (إجازات وتعويض)','term',3,k=>`حصة احتياطي ${k+1} من 3`);
+  const rng={};out.forEach(x=>{const r=rng[x.sec]=rng[x.sec]||[x.week,x.week];r[1]=x.week});
+  out.forEach(x=>{const r=rng[x.sec];x.weeksRange=r[0]===r[1]?String(r[0]):r[0]+' - '+r[1]});
   return out;
 }
 
@@ -373,8 +287,8 @@ function seed(){
   return {
     courseMeta:{
       weeksTotal:20,preWeeks:4,termWeeks:16,
-      daysPerWeek:3,offDay:'الجمعة إجازة',sessionMinutes:90,
-      sessionsTotal:60,preSessions:12,termSessions:48,
+      daysPerWeek:3,offDay:'الجمعة إجازة',sessionMinutes:75,
+      sessionsTotal:69,preSessions:10,termSessions:59,
       defaultDays:[6,1,3],
       startDate:''
     },
@@ -400,7 +314,6 @@ function normalizeDB(raw){
     raw.sessions60.forEach(old=>{
       const m=fresh.find(x=>x.no===old.no);
       if(m){
-        if(old.title&&!/Digital World|Learning to Learn|Role Models|Smart Choices|Future Dreams|Global Citizens|Magic Classroom|Dream Team|في الكتاب/.test(old.title))m.title=old.title;
         if(old.pack&&[13,14].includes(m.no)&&String(old.pack.summary||'').startsWith('محتوى الطالب في الحصة:'))delete old.pack;
         m.date=old.date||'';
         m.done=!!old.done;
@@ -440,7 +353,9 @@ function normalizeDB(raw){
     });
   }
   fresh.forEach(s=>{s.pack=normalizePack(s.pack,s.title)});
-  db.sessions60=fresh;
+  if(raw.courseMeta&&raw.courseMeta.planV===2&&Array.isArray(raw.sessions60)&&raw.sessions60.length){
+    db.sessions60=raw.sessions60.map(x=>Object.assign({},x,{pack:normalizePack(x.pack,x.title)}));
+  }else{db.sessions60=fresh;db.courseMeta.planV=2}
   db.plans=Object.fromEntries(Object.entries(raw.plans||{}).map(([k,L])=>[k,(L||[]).map(x=>Object.assign({},x,{pack:normalizePack(x.pack,x.title)}))]));
 
   db.settings=Object.assign({},base.settings,raw.settings||{});
@@ -502,7 +417,7 @@ const getSess=no=>planList(curPlan()).find(x=>x.no===Number(no));
 const isPubSess=s=>s&&s.pub!==false;
 const isOpenSess=s=>!s.at||Date.now()>=s.at-2*H;
 /* a lesson is visible to a student only from 24h before its time; the teacher sees all */
-const shown=s=>isPubSess(s)&&(!!S.t||(!!S.u&&!!s.at&&Date.now()>=s.at-24*H));
+const shown=s=>isPubSess(s)&&(!!S.t||(!!S.u&&(!!s.done||(!!s.at&&Date.now()>=s.at-24*H))));
 const NOLESSON='<p class="muted" style="margin-top:.8rem">الحصص بتظهر هنا قبل ميعادها بـ 24 ساعة، وبتفتح قبل الميعاد بساعتين. تابع إعلانات المدرس.</p>';
 const act=a=>(!a.from||Date.now()>=a.from)&&(!a.to||Date.now()<=a.to);
 function leftSess(s){const m=Math.ceil((s.at-2*H-Date.now())/60000);return m>=1440?Math.floor(m/1440)+' يوم':m>=60?Math.floor(m/60)+' ساعة':m+' دقيقة'}
@@ -529,11 +444,7 @@ function nextStudentCode(){
 }
 
 function session90Box(compact){
-  return `<div class="p90" style="${compact?'margin:.4rem 0':''}">
-    <div><b>⏱️ 15 دقيقة</b> — ${SESSION_90.open.ar}<br><span class="en muted">${SESSION_90.open.en}</span></div>
-    <div><b>📖 50 دقيقة</b> — ${SESSION_90.exp.ar}<br><span class="en muted">${SESSION_90.exp.en}</span></div>
-    <div><b>✍️ 25 دقيقة</b> — ${SESSION_90.prac.ar}<br><span class="en muted">${SESSION_90.prac.en}</span></div>
-  </div>`;
+  return `<div class="p90" style="${compact?'margin:.4rem 0':''}"><div><b>⏱️ 75 دقيقة</b> — 70 دقيقة شغل + 5 دقائق بريك · 3 حصص أسبوعيًا</div></div>`;
 }
 
 function playAudioScript(items){
@@ -582,7 +493,7 @@ function stage(){
   const s=STAGES[S.st];
   return `<p class="crumb"><a onclick="go('home')">الرئيسية</a> ‹ ${s.n}</p><h2>${s.n}</h2><div class="grid">${s.g.map((g,i)=>{
     const isPrep1=(S.st==='prep'&&i===0);
-    return `<button class="card btn" style="text-align:center;padding:1.3rem" onclick="go('grade',{gr:${i},term:1,openSessNo:null,qm:false})"><h3 style="font-family:Cairo;font-size:1.2rem;font-weight:700">${g}</h3><span class="muted">${isPrep1?'60 حصة متكاملة':'قريبًا'}</span></button>`;
+    return `<button class="card btn" style="text-align:center;padding:1.3rem" onclick="go('grade',{gr:${i},term:1,openSessNo:null,qm:false})"><h3 style="font-family:Cairo;font-size:1.2rem;font-weight:700">${g}</h3><span class="muted">${isPrep1?DB.sessions60.length+' حصة متكاملة':'قريبًا'}</span></button>`;
   }).join('')}</div>`;
 }
 function groupSessionsByUnit(list){
@@ -615,8 +526,8 @@ function grade1PrepTerm1Tab(){
   });
   const groups=groupSessionsByUnit(filtered);
   const doneN=DB.sessions60.filter(x=>x.done).length;
-  return `<div class="card">
-    <div class="row"><div><h3 style="margin:0">حصص المنهج الكاملة — الصف الأول الإعدادي (الترم الأول)</h3><span class="muted">كل محتوى الحصة والصور والـ PDF والواجب والاختبار داخل الحصة نفسها${S.t?' · 60 حصة على 20 أسبوعًا':''}</span></div>${S.t?`<span class="tag ok">تم إنجاز ${doneN} / 60</span>`:`<span class="tag">حصص ظاهرة: ${filtered.length}</span>`}</div>
+  return termTable()+`<div class="card" style="margin-top:1rem">
+    <div class="row"><div><h3 style="margin:0">حصص المنهج الكاملة — الصف الأول الإعدادي (الترم الأول)</h3><span class="muted">كل محتوى الحصة والصور والـ PDF والواجب والاختبار داخل الحصة نفسها${S.t?' · '+DB.sessions60.length+' حصة':''}</span></div>${S.t?`<span class="tag ok">تم إنجاز ${doneN} / ${DB.sessions60.length}</span>`:`<span class="tag">حصص ظاهرة: ${filtered.length}</span>`}</div>
   </div>
   ${S.t?`<div class="card" style="margin-top:1rem">
     <div class="row" style="gap:.5rem;justify-content:flex-start">
@@ -740,7 +651,7 @@ function admin(){
 
 // ---- Admin Tab 1: Unified 60-Session Manager + Full Per-Session Content Editor ----
 function generatePlanDates(){
-  const start=$$v('p_start');
+  const start=$$v('p_start'),tm=$$v('p_time');
   if(!start){S.aerr='اختر تاريخ أول حصة أولاً.';return render()}
   const d0=new Date(start+'T00:00:00');
   if(Number.isNaN(d0.getTime())){S.aerr='تاريخ البداية غير صالح.';return render()}
@@ -754,12 +665,105 @@ function generatePlanDates(){
     }
     const yyyy=cur.getFullYear(),mm=String(cur.getMonth()+1).padStart(2,'0'),dd=String(cur.getDate()).padStart(2,'0');
     s.date=`${yyyy}-${mm}-${dd}`;
+    if(tm)s.at=new Date(s.date+'T'+tm).getTime();
   });
   DB.courseMeta.startDate=start;
   S.aerr='';rs();
 }
-function clearPlanDates(){DB.sessions60.forEach(s=>s.date='');DB.courseMeta.startDate='';rs()}
+function clearPlanDates(){DB.sessions60.forEach(s=>{s.date='';s.at=0});DB.courseMeta.startDate='';rs()}
 function updSessDate(no,val){const s=getSess(no);if(s){s.date=val;save()}}
+
+/* ===== interactive term timetable ===== */
+const DAYN=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function whenStr(s){
+  const d=s.at?new Date(s.at):(s.date?new Date(s.date+'T00:00:00'):null);
+  if(!d||isNaN(d))return 'الموعد لم يُحدد بعد';
+  return DAYN[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+(s.at?' · '+d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'');
+}
+function sessState(s){
+  if(s.done)return ['done','✅ تمت'];
+  if(!s.at)return ['none','—'];
+  const n=Date.now();
+  if(n>=s.at-2*H)return ['open','🔓 مفتوحة'];
+  if(n>=s.at-24*H)return ['soon','⏳ قريبًا'];
+  return ['later','🔒 لسه'];
+}
+function ttPick(sec,l){const a=S.ttSel;S.ttSel=(a&&a.sec===sec&&a.l===l)?null:{sec,l};render()}
+function ttDone(no){const s=DB.sessions60.find(x=>x.no===no);if(s){s.done=!s.done;rs()}}
+function termTable(){
+  const L=DB.sessions60.filter(x=>S.t||isPubSess(x)),tot=L.length,dn=L.filter(x=>x.done).length,sel=S.ttSel;
+  const blocks=[...new Map(L.map(x=>[x.sec,x.secAr])).entries()];
+  const rows=blocks.map(([sec,ar])=>{const it=L.filter(x=>x.sec===sec),d=it.filter(x=>x.done).length,on=sel&&sel.sec===sec&&!sel.l;
+    return `<tr class="${on?'sel':''}" onclick="ttPick('${sec}',0)"><td style="text-align:start" dir="auto"><b>${esc(ar)}</b></td><td>${it[0].no}–${it[it.length-1].no}</td><td>${it.length}</td><td style="min-width:110px"><div class="meter"><i style="width:${d/it.length*100}%"></i></div><small class="muted">${d} / ${it.length}</small></td></tr>`}).join('');
+  const units=blocks.filter(([k])=>/^u\d$/.test(k));
+  const mat=units.map(([sec,ar])=>{const it=L.filter(x=>x.sec===sec);
+    return `<tr><td style="text-align:start"><b>${esc(ar)}</b></td>${[1,2,3,4,5,6].map(l=>{const q=it.filter(x=>x.l===l),d=q.filter(x=>x.done).length,c=!q.length?'':d===q.length?'g':d?'y':'',on=sel&&sel.sec===sec&&sel.l===l;
+      return `<td class="${c} ${on?'sel':''}" ${q.length||S.t?`onclick="ttPick('${sec}',${l})" style="cursor:pointer"`:''}>${q.length||''}</td>`}).join('')}<td class="tot">${it.length}</td></tr>`}).join('');
+  let list='';
+  if(sel){const it=L.filter(x=>x.sec===sel.sec&&(!sel.l||x.l===sel.l));
+    const tools=S.t?`<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.5rem">${sel.l?'':`<button class="chip" onclick="ttRename('${sel.sec}')">✏️ تغيير الاسم</button>`}<button class="chip" onclick="ttAdd('${sel.sec}',${sel.l||0})">➕ حصة ${sel.l?'لهذا الدرس':'في آخرها'}</button>${sel.l?'':`<button class="chip" onclick="ttDelBlock('${sel.sec}')">🗑 حذف المرحلة</button>`}</div>`:'';
+    list=`<div class="card" style="margin-top:.8rem"><h3 style="margin-top:0" dir="auto">${esc((blocks.find(b=>b[0]===sel.sec)||['',''])[1])}${sel.l?' — Lesson '+sel.l:''}</h3>${tools}${it.length?'':'<p class="muted">مفيش حصص هنا. دوس «➕ حصة».</p>'}`+it.map(x=>{const st=sessState(x),vis=S.t||shown(x);
+      return `<div class="srow"><div class="row"><div><span class="tag">حصة ${x.no}</span> <span class="muted">${whenStr(x)}</span> <span class="tag ${st[0]==='done'?'ok':''}">${st[1]}</span><div dir="auto" style="font-weight:700;margin-top:.2rem">${vis?esc(x.title):'<span class="muted" style="font-weight:400">العنوان بيظهر قبل الموعد بـ 24 ساعة</span>'}</div></div>
+        <div>${S.t?`<div style="display:flex;gap:.3rem;flex-wrap:wrap;justify-content:flex-end"><button class="chip" onclick="ttDone(${x.no})">${x.done?'إلغاء «تمت»':'تعليم «تمت» ✓'}</button><button class="chip" onclick="ttTitle(${x.no})">✏️ عنوان</button><button class="chip" onclick="ttAdd('${x.sec}',${x.l||0},${x.no})">➕ بعدها</button><button class="chip" onclick="ttDel(${x.no})">🗑</button></div>`:(vis&&isOpenSess(x)&&S.u?`<button class="btn pri" onclick="openSessionPack(${x.no})">فتح الحصة</button>`:'')}</div></div></div>`}).join('')+`</div>`}
+  return `<div class="card"><h3 style="margin-top:0">📅 جدول الترم الأول — أولى إعدادي</h3>
+    <p class="muted" style="margin:.2rem 0">${tot} حصة · 3 حصص أسبوعيًا · 75 دقيقة (70 شغل + 5 بريك) — دوس على أي صف أو رقم عشان تشوف الحصص.</p>
+    <div style="overflow-x:auto"><table class="tt"><thead><tr><th style="text-align:start">المرحلة</th><th>الحصص</th><th>العدد</th><th>التنفيذ</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p style="margin:.6rem 0 .2rem"><b>تمت ${dn} حصة من ${tot}</b>${S.t?' &nbsp; <button class="chip" onclick="ttNewBlock()">➕ مرحلة / وحدة جديدة</button>':''}</p><div class="meter"><i style="width:${tot?dn/tot*100:0}%"></i></div>
+    <h4 style="margin:1rem 0 .3rem">توزيع حصص الدروس داخل كل وحدة</h4>
+    <div style="overflow-x:auto"><table class="tt"><thead><tr><th style="text-align:start">الوحدة</th>${[1,2,3,4,5,6].map(l=>`<th>L${l}</th>`).join('')}<th>المجموع</th></tr></thead><tbody>${mat}</tbody></table></div>
+    <p class="muted" style="margin:.4rem 0 0;font-size:.85rem"><span class="tag ok">أخضر</span> كل حصص الدرس تمت &nbsp; <span class="tag" style="background:rgba(234,179,8,.35)">أصفر</span> تمت بعض حصصه</p>
+    ${list}</div>`;
+}
+
+/* ===== teacher edits of the plan: rename, add, delete, new stage ===== */
+function renum(){
+  const L=DB.sessions60,r={};
+  L.forEach((x,i)=>{x.no=i+1;x.week=Math.ceil(x.no/3)});
+  L.forEach(x=>{const q=r[x.sec]=r[x.sec]||[x.week,x.week];q[1]=x.week});
+  L.forEach(x=>{const q=r[x.sec];x.weeksRange=q[0]===q[1]?String(q[0]):q[0]+' - '+q[1]});
+  DB.courseMeta.sessionsTotal=L.length;DB.courseMeta.planV=2;
+}
+const mkSess=(b,title)=>({no:0,week:0,weeksRange:'',phase:b.phase,phaseAr:b.phaseAr,sec:b.sec,secAr:b.secAr,u:b.u,l:b.l,title,date:'',done:false,notes:'',pub:true,at:0,pack:normalizePack({},title)});
+function ttAdd(sec,l,afterNo){
+  if(!S.t)return;const L=DB.sessions60,inSec=L.map((x,i)=>[x,i]).filter(([x])=>x.sec===sec);if(!inSec.length&&!afterNo)return;
+  let idx,base;
+  if(afterNo){idx=L.findIndex(x=>x.no===afterNo)+1;base=L[idx-1]}
+  else{base=inSec[0][0];
+    if(l){const same=inSec.filter(([x])=>x.l===l);
+      if(same.length)idx=same[same.length-1][1]+1;else{const nx=inSec.find(([x])=>x.l>l);idx=nx?nx[1]:inSec[inSec.length-1][1]+1}}
+    else idx=inSec[inSec.length-1][1]+1}
+  const b=Object.assign({},base,{l:l||base.l});
+  L.splice(idx,0,mkSess(b,b.secAr+(b.l?' — Lesson '+b.l:'')+' (حصة إضافية)'));
+  renum();rs();
+}
+function ttDel(no){
+  if(!S.t)return;const L=DB.sessions60,x=L.find(y=>y.no===no);if(!x)return;
+  if(!confirm('حذف حصة '+no+' نهائيًا'+(hasRichPack(x)?' بكل محتواها':'')+'؟ الحصص اللي بعدها هيتغير رقمها ومحتواها بيتحرك معاها.'))return;
+  DB.sessions60=L.filter(y=>y.no!==no);renum();
+  if(S.ttSel&&!DB.sessions60.some(y=>y.sec===S.ttSel.sec&&(!S.ttSel.l||y.l===S.ttSel.l)))S.ttSel=null;
+  rs();
+}
+function ttRename(sec){
+  if(!S.t)return;const x=DB.sessions60.find(y=>y.sec===sec);if(!x)return;
+  const n=(prompt('الاسم الجديد:',x.secAr)||'').trim();if(!n)return;
+  DB.sessions60.forEach(y=>{if(y.sec===sec)y.secAr=n});rs();
+}
+function ttTitle(no){
+  if(!S.t)return;const x=DB.sessions60.find(y=>y.no===no);if(!x)return;
+  const n=(prompt('عنوان الحصة:',x.title)||'').trim();if(!n)return;x.title=n;rs();
+}
+function ttNewBlock(){
+  if(!S.t)return;const n=(prompt('اسم المرحلة أو الوحدة الجديدة:')||'').trim();if(!n)return;
+  const c=Math.max(1,Math.min(30,parseInt(prompt('كام حصة؟','3'),10)||0));if(!c)return;
+  const sec='x'+Date.now().toString(36),b={sec,secAr:n,phase:'term',phaseAr:'المرحلة الثانية: الترم الدراسي'};
+  for(let k=0;k<c;k++)DB.sessions60.push(mkSess(b,n+' — الحصة '+(k+1)+' من '+c));
+  renum();S.ttSel={sec,l:0};rs();
+}
+function ttDelBlock(sec){
+  if(!S.t)return;const q=DB.sessions60.filter(x=>x.sec===sec);if(!q.length)return;
+  if(!confirm('حذف «'+q[0].secAr+'» بكل حصصها ('+q.length+')؟'))return;
+  DB.sessions60=DB.sessions60.filter(x=>x.sec!==sec);renum();S.ttSel=null;rs();
+}
 function togSessDone(no){const s=getSess(no);if(s){s.done=!s.done;rs()}}
 function togSessPub(no){const s=getSess(no);if(s){s.pub=!(s.pub!==false);rs()}}
 function updSessNote(no,val){const s=getSess(no);if(s){s.notes=val;save()}}
@@ -810,11 +814,12 @@ function aPlan60(){
     return true;
   });
   const groups=groupSessionsByUnit(filtered);
-  return `<div class="card">
-    <div class="row"><div><h3 style="margin:0">إدارة الحصص ومحتواها بالكامل (أولى إعدادي — ترم أول · 60 حصة)</h3><span class="muted">كل بيانات الحصة (الشرح، الكلمات والصور، ملفات PDF، الواجب، والاختبار) مضمّنة مباشرة داخل كل حصة</span></div><span class="tag ok">المنجز: ${doneN} / 60</span></div>
+  return termTable()+`<div class="card" style="margin-top:1rem">
+    <div class="row"><div><h3 style="margin:0">إدارة الحصص ومحتواها بالكامل (أولى إعدادي — ترم أول · ${DB.sessions60.length} حصة)</h3><span class="muted">كل بيانات الحصة (الشرح، الكلمات والصور، ملفات PDF، الواجب، والاختبار) مضمّنة مباشرة داخل كل حصة</span></div><span class="tag ok">المنجز: ${doneN} / 60</span></div>
     <div class="row" style="justify-content:flex-start;margin-top:.6rem">
       <label style="margin:0">تاريخ البداية: <input type="date" id="p_start" value="${esc(DB.courseMeta.startDate||'')}" style="width:auto;margin:0"></label>
-      <button class="btn pri" onclick="generatePlanDates()">توليد تواريخ الحصص (سبت/اثنين/أربعاء)</button>
+      <label style="margin:0">ساعة الحصة: <input type="time" id="p_time" value="18:00" style="width:auto;margin:0"></label>
+      <button class="btn pri" onclick="generatePlanDates()">توليد مواعيد الحصص (سبت/اثنين/أربعاء)</button>
       ${cb('clrDates','clearPlanDates',null,'مسح التواريخ')}
     </div>
     <p style="color:var(--bad);margin:.3rem 0 0">${S.aerr}</p>
@@ -1061,7 +1066,7 @@ function aSet(){
   <label>نبذة عن الأكاديمية (About)<textarea id="s_about" rows="4" dir="ltr">${esc(s.about||ABOUT)}</textarea></label>
   <button class="btn pri" onclick="saveSet()">حفظ الإعدادات</button></div>
   <div class="card" style="margin-top:1rem"><h3>المزامنة السحابية</h3><p class="muted">أول مرة فقط: من الجهاز الذي عليه أحدث بياناتك.</p>${cb('up','uploadLocal',null,'رفع بيانات هذا الجهاز')}</div>
-  <div class="card" style="margin-top:1rem"><h3>النسخ الاحتياطي (JSON Export / Import)</h3><p class="muted" style="margin:.2rem 0">كل بيانات الأكاديمية (خطة الـ 60 حصة ومحتواها الكامل والصور وملفات PDF والاختبارات، الإعلانات، الطلاب بالأكواد، الدرجات والتقييمات) محفوظة في هذا المتصفح. صدّر النسخة واحتفظ بها في ملف آمن.</p>
+  <div class="card" style="margin-top:1rem"><h3>النسخ الاحتياطي (JSON Export / Import)</h3><p class="muted" style="margin:.2rem 0">كل بيانات المنصة (خطة الحصص ومحتواها الكامل والصور وملفات PDF والاختبارات، الإعلانات، الطلاب بالأكواد، الدرجات والتقييمات) محفوظة في هذا المتصفح. صدّر النسخة واحتفظ بها في ملف آمن.</p>
   <textarea id="bk" rows="5" dir="ltr" placeholder="JSON"></textarea><button class="btn pri" onclick="exp()">تجهيز النسخة</button> <button class="btn alt" onclick="dlBackup()">تنزيل ملف .json</button> <button class="btn" onclick="imp()">استعادة من النص</button> ${cb('reset','resetAll',null,'إعادة الضبط الافتراضي')}<p id="bm" class="muted"></p></div>`;
 }
 function saveSet(){const s=DB.settings;s.tag=$$v('s_tag');s.tagAr=$$v('s_tagar');s.about=$$v('s_about').trim();s.wa=$$v('s_wa').trim();const l=$$v('s_link').trim();s.link=safe(l)?l:'';s.showDashAnn=$('#s_da').checked;rs()}
