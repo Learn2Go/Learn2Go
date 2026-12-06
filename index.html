@@ -112,6 +112,7 @@ input,textarea,select{border-width:1.5px}
 .optrow{display:flex;gap:.5rem;align-items:center}.optrow input[type=radio]{width:1.4rem;height:1.4rem;margin:0;flex:none;accent-color:#0d9488}.optrow input.qo{margin:.2rem 0}
 .drop{display:block;border:2px dashed var(--bd);border-radius:12px;padding:.8rem;text-align:center}
 .savebar{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+#pgview{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column}.pgbar{display:flex;justify-content:space-between;align-items:center;padding:.5rem .8rem;background:#0F1B3D;color:#FAF7F0}#pgview iframe{flex:1;border:0;width:100%;background:#fff}
 </style>
 </head>
 <body>
@@ -344,6 +345,7 @@ function normalizePack(rawPack, fallbackTitle){
     diagrams:Array.isArray(p.diagrams)?p.diagrams:[],
     visuals:Array.isArray(p.visuals)?p.visuals:[],
     pdfs:mergedPdfs,
+    pages:(Array.isArray(p.pages)?p.pages:[]).filter(x=>x&&/^m:[a-z0-9]+$/.test(x.url||'')).map(x=>({id:x.id||rid(),name:x.name||'صفحة تفاعلية',url:x.url,sizeLabel:x.sizeLabel||''})),
     out:Array.isArray(p.out)?p.out:[],
     vocab:normVocab,
     defs:Array.isArray(p.defs)?p.defs:[],
@@ -1663,7 +1665,7 @@ function renderSessionFullPack(s){
   const links=p.media.filter(m=>safe(m.u)&&(m.k||'').toLowerCase()!=='pdf');
   const words=p.vocab.filter(v=>v.w).length?p.vocab.filter(v=>v.w):p.audioScript.map(x=>({w:x.w,a:x.a,x:x.ex,img:x.img}));
   const steps=[
-    ['📄 الشرح',sec('ملخص الحصة',(p.summary?`<p dir="auto">${esc(p.summary)}</p>`:'')+p.diagrams.map(d=>`<div class="note" dir="auto" style="margin-top:.35rem">${esc(d)}</div>`).join(''))+pdfListHtml(p.pdfs)
+    ['📄 الشرح',sec('ملخص الحصة',(p.summary?`<p dir="auto">${esc(p.summary)}</p>`:'')+p.diagrams.map(d=>`<div class="note" dir="auto" style="margin-top:.35rem">${esc(d)}</div>`).join(''))+pdfListHtml(p.pdfs)+pageListHtml(p.pages)
       +sec('Learning outcomes',p.out.map(x=>`<p dir="ltr" style="margin:.2rem 0">✔ ${esc(x)}</p>`).join(''))
       +sec('القواعد',p.gram?`<div dir="auto" style="white-space:pre-wrap">${esc(p.gram)}</div>`:'')
       +sec('روابط',links.map(m=>`<a class="btn alt" style="display:inline-block;margin:.2rem;text-decoration:none" href="${esc(safe(m.u))}" target="_blank" rel="noopener">🔗 ${esc(m.l||m.u)}</a>`).join(''))],
@@ -1791,6 +1793,8 @@ function sessionInlineEditor(s){
     `${area('se_cc_sum','ملخص الحصة',pk.summary)}
      <h4>ملفات PDF</h4><label class="drop">📄 اختار ملف PDF (حتى 1.5 ميجا)<input type="file" accept="application/pdf,.pdf" multiple onchange="handleSessPdfUpload(${s.no},this)"></label>
      <div id="pdflist">${pdfRows(s.no,pk.pdfs)}</div><p id="pdferr" style="color:var(--bad);margin:.2rem 0"></p>
+     <h4>🧩 صفحة تفاعلية (ملف HTML)</h4><label class="drop">اختار ملف HTML (حتى 1.5 ميجا)<input type="file" accept=".html,.htm,text/html" multiple onchange="handleLessonPage(${s.no},this)"></label>
+     <div id="pagelist">${pageRows(s.no,pk.pages)}</div><p id="pageerr" style="color:var(--bad);margin:.2rem 0"></p>
      <details><summary>أو أضف رابط PDF (للملفات الكبيرة)</summary><label>العنوان<input id="pdf_link_name" dir="auto"></label><label>الرابط<input id="pdf_link_url" ${ltr} placeholder="https://"></label><button type="button" class="btn alt" onclick="addSessPdfByLink(${s.no})">إضافة الرابط</button></details>
      ${area('se_gram','شرح القاعدة (Grammar)',pk.gram,'auto',4)}
      ${rep_('media','فيديوهات وروابط',pk.media.filter(m=>(m.k||'').toLowerCase()!=='pdf'),'إضافة رابط')}
@@ -1846,7 +1850,7 @@ function saveSessPack(no){
   s.pub=$$v('se_st')==='pub';
   s.at=fromIn($$v('se_at'));
   s.pack=normalizePack({
-    summary:$$v('se_cc_sum').trim(),diagrams:simple('diagrams'),visuals:simple('visuals'),pdfs:s.pack.pdfs,out:simple('out'),
+    summary:$$v('se_cc_sum').trim(),diagrams:simple('diagrams'),visuals:simple('visuals'),pdfs:s.pack.pdfs,pages:s.pack.pages||[],out:simple('out'),
     vocab:readVocab(),tasks:{order:simple('order'),blank},
     defs:rowsOf('defs').map(r=>({t:val1(r,'f1'),d:val1(r,'f2'),a:val1(r,'f3')})).filter(d=>d.t),
     gram:$$v('se_gram'),audioScript:s.pack.audioScript||[],qsec:+$$v('se_qsec')||30,
@@ -1856,6 +1860,43 @@ function saveSessPack(no){
   },s.title);
   S.dirty=false;S.aerr='';save();
   const m=document.getElementById('edmsg');if(m){m.textContent='✓ تم الحفظ';setTimeout(()=>{m.textContent=''},2500)}
+}
+
+
+// ===== interactive HTML pages inside a lesson =====
+const MAXPAGE=1.5*1024*1024;
+const b64=t=>{const u=new TextEncoder().encode(t);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const unb64=d=>{const b=atob(d.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new TextDecoder().decode(a)};
+const pageRows=(no,L)=>L.length?L.map((p,i)=>`<div class="row srow"><span>🧩 <b dir="auto">${esc(p.name)}</b> <span class="muted">${esc(p.sizeLabel||'')}</span></span><button type="button" class="chip" onclick="removeLessonPage(${no},${i})">حذف</button></div>`).join(''):'<div class="muted">لم تُرفع صفحات تفاعلية بعد.</div>';
+function showPages(no){const e=document.getElementById('pagelist');if(e)e.innerHTML=pageRows(no,getSess(no).pack.pages||[]);const m=document.getElementById('pageerr');if(m)m.textContent=S.aerr}
+function removeLessonPage(no,i){(getSess(no).pack.pages||[]).splice(i,1);S.aerr='';save();showPages(no)}
+async function handleLessonPage(no,input){
+  const s=getSess(no);if(!s||!input.files)return;S.aerr='';
+  for(const f of [...input.files]){
+    if(!/\.html?$/i.test(f.name)){S.aerr='الملف «'+f.name+'» ليس HTML.';continue}
+    if(f.size>MAXPAGE){S.aerr='الملف «'+f.name+'» أكبر من 1.5 ميجا. صغّر الصور اللي جواه أو شيل الخطوط المضمّنة.';continue}
+    try{
+      const id=await putMedia('data:text/html;base64,'+b64(await f.text()));
+      (getSess(no).pack.pages=getSess(no).pack.pages||[]).push({id:rid(),name:f.name.replace(/\.html?$/i,''),url:'m:'+id,sizeLabel:Math.ceil(f.size/1024)+' KB'});
+    }catch(e){S.aerr='تعذر رفع الملف: '+(e.code||e.message)}
+  }
+  input.value='';save();showPages(no);
+}
+async function openPage(btn,url,name){
+  btn.disabled=true;const t=btn.textContent;btn.textContent='جارٍ التحميل…';
+  try{
+    const d=await getMedia(url.slice(2));if(!d)throw 0;
+    const o=document.createElement('div');o.id='pgview';
+    o.innerHTML=`<div class="pgbar"><b dir="auto"></b><button class="btn" onclick="closePage()">✕ إغلاق</button></div><iframe title="صفحة تفاعلية" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>`;
+    o.querySelector('b').textContent=name;o.querySelector('iframe').srcdoc=unb64(d);
+    document.body.appendChild(o);document.body.style.overflow='hidden';
+  }catch(e){alert('تعذر تحميل الصفحة.')}
+  btn.disabled=false;btn.textContent=t;
+}
+function closePage(){const o=document.getElementById('pgview');if(o)o.remove();document.body.style.overflow=''}
+function pageListHtml(L){
+  L=(L||[]).filter(p=>/^m:[a-z0-9]+$/.test(p.url));
+  return L.length?`<div class="card" style="margin-top:.85rem"><h3>🧩 صفحة تفاعلية</h3>${L.map(p=>`<div class="srow row"><span dir="auto"><b>${esc(p.name)}</b></span><button class="btn pri" data-u="${esc(p.url)}" data-n="${esc(p.name)}" onclick="openPage(this,this.dataset.u,this.dataset.n)">فتح</button></div>`).join('')}</div>`:'';
 }
 
 var cloudStatus=window.cloudStatus||(()=>'');
