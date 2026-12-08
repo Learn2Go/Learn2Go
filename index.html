@@ -1206,7 +1206,13 @@ function stuPane(id){
       <label>الاسم<input id="en" value="${esc(u.n)}"></label>
       <label>المجموعة<input id="egrp" value="${esc(u.grp||'')}" placeholder="Group A"></label>
       <label>نقل إلى صف<br><select id="eg">${gopts(u.g)}</select></label><br>
-      ${u.uid?'<p class="muted">✓ حساب الدخول مفعّل. لتغيير كلمة السر: احذف الحساب من Firebase Authentication ثم أضف الطالب من جديد.</p>':`<label>كلمة سر الدخول (6 أحرف على الأقل)<input id="act_pw"></label><p style="color:var(--bad)">${S.aerr}</p><button class="btn ok" onclick="activateStu('${id}')">تفعيل حساب الدخول</button>`}
+      ${u.uid?`<div class="note">✓ حساب الدخول مفعّل ${u.frozen?'<span class="tag imp">⏸ معلّق</span>':''} ${u.mustChange?'<span class="tag">في انتظار كلمة سر جديدة من الطالب</span>':''}</div>
+        ${S.tmpPw&&S.tmpPw[id]?`<p>كلمة السر المؤقتة (سلّمها للطالب): <b dir="ltr">${esc(S.tmpPw[id])}</b></p>`:''}
+        ${S.shownPw&&S.shownPw[id]?`<p>كلمة سر الطالب: <b dir="ltr">${esc(S.shownPw[id])}</b></p>`:''}
+        <p style="color:var(--bad)">${S.aerr}</p>
+        <button class="chip" onclick="showPw('${id}')">👁 إظهار كلمة السر</button>
+        ${cb('rs'+id,'resetStu',[id],'🔄 reset بكلمة مؤقتة')}
+        <button class="chip" onclick="togFreeze('${id}')">${u.frozen?'▶️ تفعيل الحساب':'⏸ تعليق الحساب'}</button>`:`<label>كلمة سر مؤقتة (اتركها فاضية لتوليدها تلقائياً)<input id="act_pw" dir="ltr"></label><p style="color:var(--bad)">${S.aerr}</p><button class="btn ok" onclick="activateStu('${id}')">تفعيل حساب الدخول</button>`}
       <button class="btn alt" onclick="saveStu('${id}')">حفظ التعديلات</button>
     </div>
     <div class="card"><h3>المستوى الحالي وسجل التطور</h3>
@@ -1295,7 +1301,7 @@ function togA(id){const a=DB.anns.find(x=>x.id===id);a.pin=!a.pin;rs()}
 function delA(id){DB.anns=DB.anns.filter(x=>x.id!==id);rs()}
 
 // ---- Admin Tab 4: Settings & JSON Backup ----
-function aSet(){
+function aSet0(){
   const s=DB.settings;
   return `<div class="card"><h3>هوية الأكاديمية</h3><input id="s_tag" dir="ltr" value="${esc(s.tag)}" placeholder="Tagline (EN)"><input id="s_tagar" value="${esc(s.tagAr)}" placeholder="الشعار بالعربي">
   <input id="s_wa" dir="ltr" value="${esc(s.wa)}" placeholder="رقم واتساب بالصيغة الدولية، مثل 971500000000"><input id="s_link" dir="ltr" value="${esc(s.link)}" placeholder="رابط الأكاديمية أو الصفحة (https://...)">
@@ -1499,6 +1505,7 @@ function render(){
   $('#tag').textContent=DB.settings.tag||'';
   nav();foot();
   if(S.v==='dash'&&!S.u)S.v='login';
+  if(S.chpw&&S.u){$('#app').innerHTML=chpwView();return}
   const V={home,board,stage,grade,login,dash,style,admin,hard};
   $('#app').innerHTML=(S.v==='admin'||S.v==='home'||S.v==='board'||(S.v==='grade'&&S.openSessNo&&S.u)||(S.v==='dash'&&DB.settings.showDashAnn)?'':banner())+V[S.v]();
   popup();guard();navSync();
@@ -1941,6 +1948,62 @@ function statsView(){
 // ===== smoother use: easy login, lesson steps, continue button, editor, parent messages =====
 const latin=v=>String(v||'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-0x6F0).replace(/[‎‏‪-‮⁦-⁩]/g,'').trim();
 function togglePw(){const e=document.getElementById('pw');e.type=e.type==='password'?'text':'password';document.getElementById('eye').textContent=e.type==='password'?'👁️ إظهار كلمة السر':'🙈 إخفاء كلمة السر'}
+
+/* ===== Phase 1: student-chosen passwords, encrypted copy for teacher, freeze ===== */
+const randPw=()=>String(Math.floor(100000+Math.random()*900000));
+const RSA={name:'RSA-OAEP',hash:'SHA-256'};
+async function encPw(pw){
+  const pub=DB.settings.pub;if(!pub)return null;
+  const key=await crypto.subtle.importKey('jwk',pub,RSA,false,['encrypt']);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},key,new TextEncoder().encode(pw)));
+  let s='';ct.forEach(b=>s+=String.fromCharCode(b));return btoa(s);
+}
+async function decPw(code){
+  try{
+    const k=JSON.parse(localStorage.getItem('l2g:pk')||'null'),p=ld('p:'+code,{});
+    if(!k||!p.epw)return null;
+    const key=await crypto.subtle.importKey('jwk',k,RSA,false,['decrypt']);
+    const ab=Uint8Array.from(atob(p.epw),c=>c.charCodeAt(0));
+    return new TextDecoder().decode(await crypto.subtle.decrypt({name:'RSA-OAEP'},key,ab));
+  }catch(e){return null}
+}
+async function mkKey(){
+  try{
+    const kp=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);
+    const pub=await crypto.subtle.exportKey('jwk',kp.publicKey),prv=await crypto.subtle.exportKey('jwk',kp.privateKey);
+    localStorage.setItem('l2g:pk',JSON.stringify(prv));DB.settings.pub=pub;S.showKey=true;rs();
+  }catch(e){S.aerr='تعذر إنشاء المفتاح: '+(e.message||e);render()}
+}
+function impKey(){
+  try{const t=($$v('kimp')||'').trim(),k=JSON.parse(t);if(!k.d)throw new Error('x');localStorage.setItem('l2g:pk',t);S.aerr='';render()}
+  catch(e){S.aerr='النص ده مش مفتاح صحيح.';render()}
+}
+function keyCard(){
+  let has=false;try{has=!!localStorage.getItem('l2g:pk')}catch(e){}
+  const pub=!!DB.settings.pub;
+  return `<div class="card" style="margin-bottom:1rem"><h3 style="margin-top:0">🔐 تشفير كلمات سر الطلاب</h3>`+
+  (pub&&has?`<p>✓ المفتاح مفعّل على هذا الجهاز. تقدر تشوف كلمة سر أي طالب من صفحته.</p><button class="chip" onclick="S.showKey=!S.showKey;render()">📋 نسخة احتياطية من المفتاح</button>${S.showKey?`<textarea readonly dir="ltr" rows="4" style="width:100%" onclick="this.select()">${esc(localStorage.getItem('l2g:pk'))}</textarea><p class="muted">احفظ النص ده في مكان آمن. لو ضاع مش هتقدر تشوف كلمات السر المشفّرة.</p>`:''}`
+  :pub?`<p style="color:var(--bad)">المفتاح مش موجود على هذا الجهاز. الصق النسخة الاحتياطية:</p><textarea id="kimp" dir="ltr" rows="3" style="width:100%"></textarea><p style="color:var(--bad)">${S.aerr}</p><button class="btn ok" onclick="impKey()">استيراد</button>`
+  :`<p>لسه مفيش مفتاح. اضغط لإنشائه مرة واحدة فقط، وبعدها خد نسخة احتياطية منه.</p><p style="color:var(--bad)">${S.aerr}</p><button class="btn pri" onclick="mkKey()">إنشاء المفتاح</button>`)+`</div>`;
+}
+function chpwView(){
+  return `<div class="card" style="max-width:420px;margin:2rem auto"><h2 style="margin-top:0">اختار كلمة سر جديدة</h2>
+  <p class="muted">كلمة السر دي ليك إنت بس، واستخدمها في الدخول من النهاردة.</p>
+  <form onsubmit="event.preventDefault();setMyPassword()">
+  <label>كلمة السر الجديدة (6 أحرف على الأقل)<input id="cp1" type="password" dir="ltr" autocomplete="new-password"></label>
+  <label>أعد كتابتها<input id="cp2" type="password" dir="ltr" autocomplete="new-password"></label>
+  <p style="color:var(--bad)">${S.cperr||''}</p><button class="btn pri" type="submit">حفظ</button></form></div>`;
+}
+async function showPw(id){
+  const u=DB.users[id];S.shownPw=S.shownPw||{};S.aerr='';
+  const p=ld('p:'+id,{});
+  if(u.mustChange&&!(p.pwAt&&p.pwAt>=(u.mcAt||0)))S.shownPw[id]='(الطالب لسه ماختارش كلمة سر جديدة)';
+  else S.shownPw[id]=(await decPw(id))||'غير متاحة: لا توجد نسخة مشفّرة أو المفتاح مش على هذا الجهاز';
+  render();
+}
+function togFreeze(id){const u=DB.users[id];if(u){u.frozen=!u.frozen;rs()}}
+function aSet(){return keyCard()+aSet0()}
+
 function login(){
   return (S.attTok?`<div class="card" style="max-width:420px;margin:1rem auto 0"><b>📷 سجّل دخولك الأول عشان يتسجل حضورك.</b></div>`:'')+`<div class="card" style="max-width:420px;margin:2rem auto"><h2 style="margin-top:0">دخول الطالب</h2>
   <form onsubmit="event.preventDefault();doLogin()">
@@ -2357,13 +2420,14 @@ const L2G_FIREBASE_CONFIG = {
         if(p)sv('p:'+code,p);
       }
       ready=true;say_('✓ متصل بالسحابة');
-      const pr=ref('progress'),ph=snap=>{const all=snap.val()||{};Object.entries(DB.users).forEach(([code,u])=>{if(u.uid&&all[u.uid])try{sv('p:'+code,JSON.parse(all[u.uid]))}catch(e){}});onProgress()};
+      const pr=ref('progress'),ph=snap=>{const all=snap.val()||{};let ch=false;Object.entries(DB.users).forEach(([code,u])=>{if(u.uid&&all[u.uid])try{const pp=JSON.parse(all[u.uid]);sv('p:'+code,pp);if(u.mustChange&&pp.pwAt&&pp.pwAt>=(u.mcAt||0)){delete u.mustChange;ch=true}}catch(e){}});if(ch)save();onProgress()};
       pr.on('value',ph,fail);unsubs.push(()=>pr.off('value',ph));
     }else say_('السحابة فارغة. من «الإعدادات» اضغط «رفع بيانات هذا الجهاز».');
   }
   async function loadStudent(){
     const me=await read('students/'+uid);
     if(!me){await auth.signOut();S.err='الحساب غير مفعّل. راجع المدرس.';return}
+    if(me.user&&me.user.frozen){await auth.signOut();S.err='تم تعليق حسابك مؤقتاً. تواصل مع المدرس.';return}
     DB.users={[me.code]:Object.assign({levelHistory:[]},me.user)};DB.ev={[me.code]:me.ev};
     let p=await read('progress/'+uid);
     mySess=Math.random().toString(36).slice(2)+Date.now().toString(36);   // one active device per student
@@ -2371,6 +2435,9 @@ const L2G_FIREBASE_CONFIG = {
     if(p)sv('p:'+me.code,p);
     const rr=ref('progress/'+uid),hh=snap=>{try{const v=JSON.parse(snap.val()||'{}');if(v.sess&&v.sess!==mySess){mySess='';S.err='تم تسجيل الدخول بحسابك من جهاز آخر، فتم إنهاء هذه الجلسة.';auth.signOut()}}catch(e){}};
     rr.on('value',hh);unsubs.push(()=>rr.off('value',hh));
+    const fz=ref('students/'+uid),fh=snap=>{try{const v=JSON.parse(snap.val()||'null');if(v&&v.user&&v.user.frozen){S.err='تم تعليق حسابك مؤقتاً. تواصل مع المدرس.';auth.signOut()}}catch(e){}};
+    fz.on('value',fh);unsubs.push(()=>fz.off('value',fh));
+    S.chpw=!!(me.user&&me.user.mustChange&&!(p&&p.pwAt&&p.pwAt>=(me.user.mcAt||0)));
     S.u=me.code;ready=true;setTimeout(attCheckin,0);
     if(S.v==='login'){const n=S.pend;S.pend=null;if(n)Object.assign(S,{v:'grade',qm:false},n);else S.v='dash'}
   }
@@ -2428,8 +2495,28 @@ const L2G_FIREBASE_CONFIG = {
     try{for(const k of Object.keys(localStorage))if(k.startsWith('m:')){await ref('media/'+k.slice(2)).set(localStorage.getItem(k));localStorage.removeItem(k)}}catch(e){fail(e)}
     await pushAll();render();
   };
+  window.setMyPassword=async function(){
+    const a=latin($$v('cp1')),b=latin($$v('cp2'));S.cperr='';
+    if(a.length<6)S.cperr='كلمة السر 6 أحرف على الأقل.';else if(a!==b)S.cperr='الكلمتان غير متطابقتين.';
+    if(S.cperr)return render();
+    try{await auth.currentUser.updatePassword(a)}
+    catch(e){S.cperr=e.code==='auth/requires-recent-login'?'اخرج وادخل تاني بكلمة السر المؤقتة، وبعدها اختار الجديدة.':'تعذر الحفظ: '+(e.code||e.message);return render()}
+    const p=getP();p.pwAt=Date.now();
+    try{const e=await encPw(a);if(e)p.epw=e;else delete p.epw}catch(e){delete p.epw}
+    try{await setP(p)}catch(e){}
+    S.chpw=false;render();
+  };
+  window.resetStu=async function(id){
+    const u=DB.users[id];if(!u||!u.uid)return;
+    const cur=await decPw(id);
+    if(!cur){S.aerr='مفيش نسخة مشفّرة من كلمة السر عندك (الطالب لسه ماغيّرش كلمته، أو المفتاح مش على الجهاز ده).';return render()}
+    const app2=firebase.apps.find(a=>a.name==='maker')||firebase.initializeApp(L2G_FIREBASE_CONFIG,'maker'),tmp=randPw();
+    try{const r=await app2.auth().signInWithEmailAndPassword(mail(u.code||id),cur);await r.user.updatePassword(tmp);await app2.auth().signOut()}
+    catch(e){S.aerr='تعذر الـ reset: '+(e.code||e.message);return render()}
+    u.mustChange=true;u.mcAt=Date.now();S.tmpPw=S.tmpPw||{};S.tmpPw[id]=tmp;S.aerr='';if(S.shownPw)delete S.shownPw[id];rs();
+  };
   window.activateStu=async function(code){
-    const u=DB.users[code],pw=latin($$v('act_pw'));
+    const u=DB.users[code];let pw=latin($$v('act_pw'));if(u&&!pw)pw=randPw();
     if(!u||!need())return;
     if(!ready){S.aerr='ارفع بيانات هذا الجهاز أولاً من «الإعدادات».';return render()}
     if(pw.length<6){S.aerr='كلمة السر 6 أحرف على الأقل.';return render()}
@@ -2439,7 +2526,7 @@ const L2G_FIREBASE_CONFIG = {
       let r;
       try{r=await app2.auth().createUserWithEmailAndPassword(mail(code),pw)}
       catch(e){if(e.code!=='auth/email-already-in-use')throw e;r=await app2.auth().signInWithEmailAndPassword(mail(code),pw)}
-      u.uid=r.user.uid;delete u.p;await app2.auth().signOut();S.aerr='';rs();
+      u.uid=r.user.uid;delete u.p;u.mustChange=true;u.mcAt=Date.now();S.tmpPw=S.tmpPw||{};S.tmpPw[code]=pw;await app2.auth().signOut();S.aerr='';rs();
     }catch(e){S.aerr='تعذر تفعيل الحساب: '+(e.code||e.message);render()}
   };
   window.dropStu=id=>{if(role==='teacher'&&ready)ref('students/'+id).remove().catch(fail)};
