@@ -46,7 +46,7 @@ input[type=checkbox]{width:auto;margin:0}
 .row{display:flex;gap:.8rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .crumb{margin:1rem 0 0;color:var(--mute)}.crumb a{cursor:pointer;text-decoration:underline;color:var(--ind)}
 .note{border:2px dashed var(--bd);border-radius:8px;padding:.55rem .85rem;font-size:.92rem;background:var(--card)}
-.chip{font:inherit;font-weight:700;cursor:pointer;padding:.15rem .7rem;border:2.5px solid var(--bd);border-radius:6px;background:var(--card);color:var(--ink)}
+.chip{font:inherit;min-height:34px;font-weight:700;cursor:pointer;padding:.15rem .7rem;border:2.5px solid var(--bd);border-radius:6px;background:var(--card);color:var(--ink)}
 .chip.on{background:#F0D58C;color:#1e1b4b}
 .st{color:#d4a200;letter-spacing:2px}
 .vr{display:grid;grid-template-columns:1.3fr .65fr 1.2fr auto;gap:.55rem;padding:.5rem 0;border-top:2px dashed var(--bd);align-items:center}
@@ -125,6 +125,9 @@ input,textarea,select{border-width:1.5px}
 #wm{position:fixed;inset:0;z-index:2147483000;pointer-events:none;background-repeat:repeat}
 body.stu img{-webkit-touch-callout:none;-webkit-user-drag:none}
 @media print{body.stu>*{display:none!important}body.stu::before{content:'الطباعة غير متاحة';display:block;padding:2rem;font-size:1.4rem}}
+@media (pointer:coarse){.chip{min-height:44px;padding:.35rem .8rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ind);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -612,7 +615,7 @@ function dash(){
   const scores=e.scores.slice().reverse();
   return `<h2>أهلًا ${esc(u.n)} 👋</h2>
   <div class="muted">كود الطالب: <span class="en">${esc(u.code||S.u)}</span> · ${esc(gname(u.g))}${u.grp?' · '+esc(u.grp):''}${p.style?' · أسلوب التعلم: '+R2[p.style]:''}</div>
-  ${attNote()}${nextCard()}${fbCard()}${installCard()}${hardCard()}${lessonLinks()}${myTables()}${statsView()}${myRecord()}
+  ${attNote()}${liveCard()}${eventsCard()}${chalCard()}${ptsCard()}${nextCard()}${fbCard()}${installCard()}${hardCard()}${lessonLinks()}${myTables()}${statsView()}${myRecord()}
   <div class="card" style="margin-top:1rem"><h3>ملاحظات المدرس</h3>${ns.length?ns.map(n=>`<div style="border-top:2px dashed var(--bd);padding:.5rem 0"><span class="muted">${fd(n.d)}</span> ${n.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join(' ')}<p dir="auto" style="margin:.3rem 0 0">${esc(n.text)}</p></div>`).join(''):'<p class="muted">لا توجد ملاحظات بعد.</p>'}</div>
   ${DB.settings.showDashAnn?live().slice(0,5).map(annCard).join(''):''}
   <div class="grid" style="margin-top:1rem">
@@ -648,15 +651,15 @@ function style(){
 function admin(){
   if(!S.t)return `<div class="card" style="max-width:380px;margin:2rem auto"><h2 style="margin-top:0">منطقة المدرس</h2><label>البريد الإلكتروني<input id="tem" type="email" dir="ltr" autocomplete="username"></label><label>كلمة السر<input id="tpw" type="password" autocomplete="current-password"></label><p style="color:var(--bad);margin:0 0 .6rem">${S.aerr}</p><button class="btn pri" onclick="tLogin()">دخول</button></div>`;
   if(S.tab==='plan60'&&S.editSessNo&&getSess(S.editSessNo))return `<p class="muted" id="cloud">${cloudStatus()}</p>${sessionInlineEditor(getSess(S.editSessNo))}`;
-  const ALL={plan60:'الحصص والدروس',bank:'بنك الأسئلة',exams:'الامتحانات',tbl:'📋 الجداول',subs:'📥 التسليمات',pl:'🧪 مستوى: قيد المراجعة'+plcBadge(),pld:'✅ مستوى: منجز',stu:'الطلاب (حسب الصف)',cls:'الحضور والاشتراكات',reg:'🆕 التسجيلات'+regBadge(),anns:'الإعلانات',set:'الإعدادات و Backup',usr:'👥 المستخدمين',team:'📊 متابعة الفريق'},rl=S.rl||'owner';
-  const SEC=[['edu','📚 الجزء التعليمي',['plan60','bank','exams','tbl','subs','pl','pld']],['adm','🗂️ الجزء الإداري',['stu','cls','reg','anns']],['own','⚙️ المالك',['set','usr','team']]].filter(x=>rl==='owner'||(rl==='admin'&&x[0]==='adm')||(rl==='teacher'&&x[0]==='edu'));
+  const ALL={plan60:'الحصص والدروس',bank:'بنك الأسئلة',exams:'الامتحانات',tbl:'📋 الجداول',subs:'📥 التسليمات',pts:'⭐ النقاط',live:'🔴 الحصص المباشرة',events:'🎉 الفعاليات',term:'🔄 نهاية الترم',td_edu:'🏠 اليوم',td_adm:'🏠 اليوم',td_own:'🏠 اليوم',pl:'🧪 مستوى: قيد المراجعة'+plcBadge(),pld:'✅ مستوى: منجز',stu:'الطلاب (حسب الصف)',cls:'الحضور والاشتراكات',reg:'🆕 التسجيلات'+regBadge(),anns:'الإعلانات',set:'الإعدادات و Backup',usr:'👥 المستخدمين',team:'📊 متابعة الفريق'},rl=S.rl||'owner';
+  const SEC=[['edu','📚 الجزء التعليمي',['td_edu','plan60','bank','exams','tbl','subs','pts','live','events','pl','pld']],['adm','🗂️ الجزء الإداري',['td_adm','stu','cls','reg','anns']],['own','⚙️ المالك',['td_own','set','usr','team','term']]].filter(x=>rl==='owner'||(rl==='admin'&&x[0]==='adm')||(rl==='teacher'&&x[0]==='edu'));
   const cur=SEC.find(x=>x[2].includes(S.tab))||SEC[0];if(!cur[2].includes(S.tab))S.tab=cur[2][0];
   const T=cur[2].map(k=>[k,ALL[k]]),lb=DB.settings.lb;
   return `<div class="row"><h2 style="margin:.5rem 0">لوحة تحكم المدرس</h2><button class="btn" onclick="tOut()">خروج المدرس</button></div><p class="muted" id="cloud">${cloudStatus()}</p>
   ${(rl==='owner'&&(!lb||Date.now()-lb>7*24*H))?`<div class="note" style="border-color:var(--bad)">⚠️ لم تأخذ نسخة احتياطية JSON منذ أكثر من أسبوع. افتح الإعدادات ← النسخ الاحتياطي.</div>`:''}
   ${SEC.length>1?`<div class="tabs">${SEC.map(x=>`<button class="btn ${x===cur?'pri':''}" onclick="S.tab='${x[2][0]}';S.editSessNo=null;S.aerr='';S.cf=null;render()">${x[1]}</button>`).join('')}</div>`:''}
   <div class="tabs">${T.map(t=>`<button class="chip ${S.tab===t[0]?'on':''}" style="font-size:1.05rem;padding:.35rem 1rem" onclick="S.tab='${t[0]}';S.editSessNo=null;S.aerr='';S.cf=null;render()">${t[1]}${t[0]==='subs'?`<span id="subn">${newCount()?' ('+newCount()+')':''}</span>`:''}</button>`).join('')}</div>
-  ${S.tab==='team'?aTeam():S.tab==='usr'?aUsr():S.tab==='pl'?aPlc(false):S.tab==='pld'?aPlc(true):S.tab==='reg'?aReg():S.tab==='subs'?aSubs():S.tab==='plan60'?aPlans():S.tab==='stu'?aStu():S.tab==='cls'?aSheet():S.tab==='exams'?aExams():S.tab==='bank'?aBank():S.tab==='anns'?aAnns():S.tab==='tbl'?aTables():aSet()}`;
+  ${S.tab==='term'?aTerm():S.tab==='events'?aEvents():/^td_/.test(S.tab)?aToday():S.tab==='live'?aLive():S.tab==='pts'?aPts():S.tab==='team'?aTeam():S.tab==='usr'?aUsr():S.tab==='pl'?aPlc(false):S.tab==='pld'?aPlc(true):S.tab==='reg'?aReg():S.tab==='subs'?aSubs():S.tab==='plan60'?aPlans():S.tab==='stu'?aStu():S.tab==='cls'?aSheet():S.tab==='exams'?aExams():S.tab==='bank'?aBank():S.tab==='anns'?aAnns():S.tab==='tbl'?aTables():aSet()}`;
 }
 
 // ---- Admin Tab 1: Unified 60-Session Manager + Full Per-Session Content Editor ----
@@ -1406,10 +1409,10 @@ function stampChanges(){
   if(!_sn||!S.t||!S.me)return;
   STAMPC.forEach(([c,k])=>(DB[c]||[]).forEach(i=>{const key=c+':'+i[k],h=_strip(i);if(_sn[key]!==h){if(key in _sn){DB.by=DB.by||{};DB.by[key]=sig()}_sn[key]=h}}));
 }
-const CATL={new:'طلاب أضافهم',act:'حسابات فعّلها',edit:'تعديل بيانات طلاب',pay:'دفعات',task:'تصحيح تسليمات',exg:'درجات امتحانات',sessions60:'حصص عدّلها',exams:'امتحانات عدّلها',bank:'أسئلة عدّلها',tables:'جداول عدّلها',plc:'تقييم مستوى',rp:'دفعات اشتراك',re:'تسجيل طلاب'};
+const CATL={new:'طلاب أضافهم',act:'حسابات فعّلها',edit:'تعديل بيانات طلاب',pay:'دفعات',task:'تصحيح تسليمات',exg:'درجات امتحانات',sessions60:'حصص عدّلها',exams:'امتحانات عدّلها',bank:'أسئلة عدّلها',pts:'نقاط منحها',live:'حصص مباشرة',ev:'فعاليات',tables:'جداول عدّلها',plc:'تقييم مستوى',rp:'دفعات اشتراك',re:'تسجيل طلاب'};
 function byLabel(k){
   const [t,a,b]=k.split(':'),nm=c=>(DB.users[c]||{}).n||c,f=(arr,id)=>(DB[arr]||[]).find(x=>x.id===id)||{};
-  return t==='new'?'أضاف الطالب '+nm(a):t==='act'?'فعّل حساب '+nm(a):t==='edit'?'عدّل بيانات '+nm(a):t==='pay'?'سجّل دفعة '+nm(a)+' ('+b+')':t==='task'?'صحّح تسليم '+nm(a):t==='exg'?'رصد درجات امتحان '+(f('exams',a).t||''):t==='sessions60'?'عدّل الحصة '+a:t==='exams'?'عدّل امتحان '+(f('exams',a).t||''):t==='bank'?'عدّل سؤال: '+String(f('bank',a).q||'').slice(0,30):t==='tables'?'عدّل جدول '+(f('tables',a).name||''):k;
+  return t==='new'?'أضاف الطالب '+nm(a):t==='act'?'فعّل حساب '+nm(a):t==='edit'?'عدّل بيانات '+nm(a):t==='pay'?'سجّل دفعة '+nm(a)+' ('+b+')':t==='task'?'صحّح تسليم '+nm(a):t==='exg'?'رصد درجات امتحان '+(f('exams',a).t||''):t==='ev'?'أضاف فعالية':t==='live'?'أضاف حصة مباشرة':t==='pts'?'منح نقاط لـ '+nm(a):t==='sessions60'?'عدّل الحصة '+a:t==='exams'?'عدّل امتحان '+(f('exams',a).t||''):t==='bank'?'عدّل سؤال: '+String(f('bank',a).q||'').slice(0,30):t==='tables'?'عدّل جدول '+(f('tables',a).name||''):k;
 }
 function aTeam(){
   const D=864e5,now=Date.now(),all=Object.entries(DB.by||{}).map(([k,v])=>Object.assign({k,lbl:byLabel(k)},v));
@@ -1428,6 +1431,150 @@ function aTeam(){
 // deterrent: block devtools shortcuts & right-click for everyone except the owner
 document.addEventListener('keydown',e=>{if(S.rl==='owner')return;const k=(e.key||'').toLowerCase();if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&['i','j','c'].includes(k))||(e.ctrlKey&&k==='u')||(e.metaKey&&e.altKey&&['i','j','u'].includes(k))){e.preventDefault();e.stopPropagation()}},true);
 document.addEventListener('contextmenu',e=>{if(S.rl==='owner'||/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))return;e.preventDefault()});
+
+// ================= points system =================
+const PT_LV=[[0,'🌱 مبتدئ'],[20,'🧭 مستكشف'],[50,'🛠️ بنّاء'],[100,'🏅 بطل'],[200,'👑 محترف']];
+const gmax=()=>Math.max(1,+DB.settings.giftMax||3);
+const wkStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+1)%7));return d.getTime()};
+const moStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(1);return d.getTime()};
+const termStart=()=>{const t=Date.parse((DB.courseMeta||{}).startDate||'');return isNaN(t)?0:t};
+function ptsStats(c){
+  const e=ev(c),a=e.pts||[],W=wkStart(),M=moStart(),T=termStart(),D=864e5,isE=x=>x.k==='earn'||x.k==='try';
+  const earn=(f,t)=>a.reduce((n,x)=>n+(isE(x)&&x.t>=f&&x.t<(t||1e15)?x.n:0),0);
+  const bal=a.reduce((n,x)=>n+x.n,0),tot=a.reduce((n,x)=>n+(x.n>0?x.n:0),0),wk=earn(W),prev=earn(W-7*D,W),imp=wk-prev;
+  let li=0;PT_LV.forEach((l,i)=>{if(tot>=l[0])li=i});const nx=PT_LV[li+1];
+  const days=Object.keys(e.att||{}).sort();let streak=0;for(let i=days.length-1;i>=0;i--){if(attV(e.att[days[i]])==='a')break;streak++}
+  const tries=a.filter(x=>x.k==='try'&&x.t>=T).length,gouts=a.filter(x=>x.k==='gout'&&x.t>=T).length,badges=[];
+  if(tries>=10)badges.push('💪 المثابر');if(gouts>=3)badges.push('🎁 الكريم');if(imp>=5&&wk>0)badges.push('📈 الأكثر تطوراً');if(streak>=4)badges.push('🔥 المواظب');
+  return{bal,tot,wk,prev,imp,mo:earn(M),term:earn(T),lv:PT_LV[li][1],nx,pct:nx?Math.round((tot-PT_LV[li][0])/(nx[0]-PT_LV[li][0])*100):100,streak,badges,gouts};
+}
+function ptsRank(c){const u=DB.users[c];if(!u)return null;const pe=Object.entries(DB.users).filter(([k,x])=>!x.archived&&x.g===u.g&&(!u.grp||x.grp===u.grp)).map(([k])=>ptsStats(k)),me=ptsStats(c);return{w:1+pe.filter(x=>x.wk>me.wk).length,m:1+pe.filter(x=>x.mo>me.mo).length,n:pe.length}}
+function ptAdd(c,n,k,r){const e=ev(c);(e.pts=e.pts||[]).push({t:Date.now(),n,k,r,b:(S.me&&S.me.n)||''});stampBy('pts:'+c);rs()}
+function ptUndo(c){const a=ev(c).pts||[];if(a.length&&confirm('تراجع عن آخر عملية نقاط؟')){a.pop();rs()}}
+function ptGift(f){
+  const to=$$v('gt_to'),n=+$$v('gt_n'),bal=ptsStats(f).bal;
+  if(!to||to===f)return flash('اختار الزميل المستلم.');
+  if(!(n>=1&&n<=gmax()))return flash('الحد الأقصى للهدية '+gmax()+' نقاط.');
+  if(n>bal)return flash('رصيد الطالب ('+bal+') لا يكفي.');
+  const t=Date.now(),b=(S.me&&S.me.n)||'',A=ev(f),B=ev(to);
+  (A.pts=A.pts||[]).push({t,n:-n,k:'gout',r:'هدية تقدير لـ '+((DB.users[to]||{}).n||to),b});
+  (B.pts=B.pts||[]).push({t,n,k:'gin',r:'هدية تقدير من '+((DB.users[f]||{}).n||f),b});
+  stampBy('pts:'+f);stampBy('pts:'+to);S.gift=null;rs();
+}
+const ptRep=c=>{const u=DB.users[c],st=ptsStats(c);return `تقرير شهري ✨\nالطالب/ة: ${u.n}\nنقاط هذا الشهر: ${st.mo}\nالرصيد الحالي: ${st.bal}\nالمستوى: ${st.lv}${st.badges.length?'\nالشارات: '+st.badges.join('، '):''}\nالمواظبة: ${st.streak} حصص متتالية${st.imp>0?'\nتطوّر عن الأسبوع الماضي: +'+st.imp:''}\nشكراً لمتابعتكم 🌟 Learn 2 Go`};
+function aPts(){
+  const list=Object.entries(DB.users).filter(([k,u])=>!u.archived&&inScope(u)&&(!S.ptg||u.g===S.ptg)&&(!S.ptp||String(u.grp||'')===S.ptp)).sort((a,b)=>String(a[1].n).localeCompare(String(b[1].n),'ar'));
+  const rows=list.map(([k,u])=>({k,u,st:ptsStats(k)})),top=rows.slice().sort((a,b)=>b.st.wk-a.st.wk).filter(r=>r.st.wk>0).slice(0,5),imp=rows.slice().sort((a,b)=>b.st.imp-a.st.imp).filter(r=>r.st.imp>0).slice(0,3),gen=rows.slice().sort((a,b)=>b.st.gouts-a.st.gouts)[0];
+  const nm=r=>`${esc(r.u.n)} (${r.st.wk})`,B=(k,n,kind,r,l)=>`<button class="chip" onclick="ptAdd('${k}',${n},'${kind}','${r}')">${l}</button>`;
+  const phone=u=>u.parPh||u.ph;
+  return `<div class="card"><div class="row" style="gap:.5rem;flex-wrap:wrap"><select onchange="S.ptg=this.value;render()"><option value="">كل الصفوف</option>${gopts(S.ptg)}</select><input value="${esc(S.ptp||'')}" placeholder="المجموعة (اختياري)" onchange="S.ptp=this.value.trim();render()" style="max-width:150px"></div>
+  <p style="margin:.6rem 0">🏆 <b>أعلى الأسبوع:</b> ${top.map(nm).join(' · ')||'—'}<br>📈 <b>الأكثر تطوراً:</b> ${imp.map(r=>esc(r.u.n)+' (+'+r.st.imp+')').join(' · ')||'—'}<br>🎁 <b>كريم الحصة:</b> ${gen&&gen.st.gouts?esc(gen.u.n)+' ('+gen.st.gouts+')':'—'}</p></div>
+  ${rows.length?rows.map(r=>{const k=r.k,st=r.st;return `<div class="card"><div class="row"><b>${esc(r.u.n)}</b><span><span class="tag">${st.lv}</span> <span class="tag ok">${st.bal} نقطة</span></span></div>
+  <p class="muted" style="margin:.3rem 0">أسبوع: ${st.wk} · شهر: ${st.mo} · ترم: ${st.term}${st.badges.length?' · '+st.badges.join(' '):''}</p>
+  <div class="row" style="gap:.4rem;flex-wrap:wrap;justify-content:flex-start">${B(k,1,'try','محاولة','💪 +1 محاولة')}${B(k,2,'earn','إجابة صحيحة','✅ +2 إجابة')}${B(k,5,'earn','تفاعل ممتاز','⭐ +5 ممتاز')}<button class="chip" onclick="S.gift=S.gift==='${k}'?null:'${k}';render()">🎁 هدية</button><button class="chip" onclick="ptUndo('${k}')">↩️</button>${phone(r.u)?`<a class="chip" target="_blank" rel="noopener" href="${waLink(phone(r.u),ptRep(k))}">📲 تقرير الشهر</a>`:`<button class="chip" onclick="navigator.clipboard.writeText(ptRep('${k}')).then(()=>flash('تم نسخ التقرير'))">📋 تقرير الشهر</button>`}</div>
+  ${S.gift===k?`<div class="note" style="margin-top:.5rem"><div class="row" style="gap:.4rem;flex-wrap:wrap;justify-content:flex-start"><select id="gt_to"><option value="">إلى زميل...</option>${rows.filter(x=>x.k!==k).map(x=>`<option value="${x.k}">${esc(x.u.n)}</option>`).join('')}</select><select id="gt_n">${Array.from({length:gmax()},(_,i)=>`<option>${i+1}</option>`).join('')}</select><button class="chip" onclick="ptGift('${k}')">تأكيد الهدية</button></div><div class="muted">الحد الأقصى ${gmax()} نقاط، ولازم يكفي رصيد المُهدي (${st.bal}).</div></div>`:''}</div>`}).join(''):'<p class="muted">لا يوجد طلاب في هذا الاختيار.</p>'}`;
+}
+function ptsCard(){
+  const e=ev(S.u);if(!(e.pts&&e.pts.length))return '';
+  const st=ptsStats(S.u),rk=e.rk,rec=e.pts.slice(-5).reverse();
+  return `<div class="card" style="margin-top:1rem"><div class="row"><b>⭐ نقاطي</b><span class="tag ok">${st.lv}</span></div><div style="font-size:2rem;font-weight:800">${st.bal} <span class="muted" style="font-size:1rem">نقطة</span></div>
+  <div style="height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin:.4rem 0"><div style="width:${st.pct}%;height:100%;background:var(--ind)"></div></div><div class="muted">${st.nx?'باقي '+(st.nx[0]-st.tot)+' نقطة للمستوى '+st.nx[1]:'وصلت لأعلى مستوى 🎉'}</div>
+  <p style="margin:.5rem 0">هذا الأسبوع: <b>${st.wk}</b> · هذا الشهر: <b>${st.mo}</b> · الترم: <b>${st.term}</b>${st.wk||st.prev?' · عن الأسبوع الماضي: <b>'+(st.imp>=0?'+':'')+st.imp+'</b>':''}${rk&&st.wk>0?'<br>ترتيبك الأسبوعي: '+rk.w+' من '+rk.n:''}</p>
+  ${st.badges.length?`<p>${st.badges.map(b=>`<span class="tag ok">${b}</span>`).join(' ')}</p>`:''}${st.streak?`<p class="muted" style="margin:.2rem 0">🔥 مواظبة: ${st.streak} حصص متتالية</p>`:''}
+  <details><summary>آخر النقاط</summary>${rec.map(x=>`<div class="muted" style="margin:.2rem 0">${x.n>0?'+':''}${x.n} · ${esc(x.r||'')} · ${new Date(x.t).toLocaleDateString('ar-EG')}</div>`).join('')}</details></div>`;
+}
+
+// ================= today screen, search, live sessions =================
+const APP_VER='2026.12-u1';
+const liveFor=u=>(DB.live||[]).filter(l=>l.at>Date.now()-3*36e5&&(!l.g||l.g===u.g)&&(!l.grp||l.grp===u.grp)).map(l=>({id:l.id,t:l.t,at:l.at,l1:l.l1,l2:l.l2}));
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function aToday(){
+  const rl=S.rl||'owner',mo=(typeof SH!=='undefined'&&SH.month)||dkey(Date.now()).slice(0,7),q=(S.q||'').toLowerCase();
+  const users=Object.entries(DB.users).filter(([k,u])=>inScope(u)),act=users.filter(([k,u])=>!u.archived);
+  const hits=q?users.filter(([k,u])=>[u.n,k,u.ph,u.parPh].some(x=>String(x||'').toLowerCase().includes(q))).slice(0,8):[];
+  const card=(n,l,tab)=>`<div class="card" style="margin:0"><div style="font-size:2rem;font-weight:800">${n}</div><div class="muted">${l}</div><button class="chip" style="margin-top:.4rem" onclick="S.tab='${tab}';render()">افتح</button></div>`;
+  const edu=[card(newCount(),'تسليمات تنتظر التصحيح','subs'),card(plcList().filter(r=>r.st!=='done').length,'اختبارات مستوى قيد المراجعة','pl'),card((DB.live||[]).filter(l=>new Date(l.at).toDateString()===new Date().toDateString()).length,'حصص مباشرة اليوم','live')];
+  const unpaid=act.filter(([k])=>{const st=payInfo(k,mo).st;return st==='no'||st==='part'}).length;
+  const adm=[card(regList().filter(r=>!r.st||r.st==='new').length,'طلبات تسجيل جديدة','reg'),card(unpaid,'اشتراكات غير مسددة هذا الشهر','cls'),card(act.filter(([k,u])=>!u.uid).length,'طلاب بانتظار تفعيل الحساب','stu')];
+  const lb=DB.settings.lb,own=[card(act.length,'طلاب نشطين','stu'),card(Object.keys(S.staff||{}).length,'موظفون ومدرسون','usr'),card(lb?Math.floor((Date.now()-lb)/864e5)+' يوم':'—','منذ آخر Backup','set')];
+  const cards=S.tab==='td_edu'?edu:S.tab==='td_adm'?adm:own;
+  return `<div class="card"><input id="qs" value="${esc(S.q||'')}" placeholder="🔍 ابحث عن طالب (اسم / كود / رقم) ثم Enter" onchange="S.q=this.value.trim();render()" style="width:100%">
+  ${hits.map(([k,u])=>`<div class="row" style="margin-top:.4rem"><span><b>${esc(u.n)}</b> <span class="muted en">${esc(k)}</span> · ${esc(gname(u.g))}${u.grp?' · '+esc(u.grp):''}</span>${rl==='teacher'?'':`<button class="chip" onclick="S.stuGrade='${u.g}';S.sel='${esc(k)}';S.tab='stu';render()">فتح</button>`}</div>`).join('')}${q&&!hits.length?'<p class="muted">لا نتائج.</p>':''}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem;margin-top:.7rem">${cards.join('')}</div><p class="muted" style="margin-top:1rem">الإصدار ${APP_VER}</p>`;
+}
+function aLive(){
+  const now=Date.now(),L=(DB.live||[]).filter(l=>l.at>now-30*864e5).sort((a,b)=>a.at-b.at);
+  const mem=l=>Object.entries(DB.users).filter(([k,u])=>!u.archived&&(!l.g||u.g===l.g)&&(!l.grp||u.grp===l.grp));
+  return `<div class="card"><h3 style="margin-top:0">➕ حصة مباشرة جديدة</h3><div class="row" style="gap:.5rem;flex-wrap:wrap;justify-content:flex-start"><input id="lv_t" placeholder="عنوان الحصة"><select id="lv_g"><option value="">كل الصفوف</option>${gopts('')}</select><input id="lv_grp" placeholder="المجموعة (اختياري)" style="max-width:150px"><input id="lv_at" type="datetime-local"></div>
+  <input id="lv_l1" dir="ltr" placeholder="رابط الجزء الأول (Google Meet / Zoom / Jitsi)" style="width:100%;margin-top:.4rem"><input id="lv_l2" dir="ltr" placeholder="رابط الجزء الثاني (اختياري)" style="width:100%;margin-top:.4rem"><p class="muted" style="margin:.4rem 0">الروابط بتوصل لطلاب الصف/المجموعة بس في بياناتهم الخاصة، مش في الجزء العام.</p><button class="btn pri" onclick="liveAdd()">إضافة</button></div>
+  ${L.length?L.map(l=>{const m=mem(l),j=m.filter(([k])=>(getP(k).live||{})[l.id]).length;return `<div class="card"><div class="row"><b>${esc(l.t)}</b><span class="tag ${l.at>now?'ok':''}">${new Date(l.at).toLocaleString('ar-EG')}</span></div><p class="muted" style="margin:.3rem 0">${l.g?esc(gname(l.g)):'كل الصفوف'}${l.grp?' · '+esc(l.grp):''} · انضم ${j} من ${m.length}</p>
+  <div class="row" style="gap:.4rem;flex-wrap:wrap;justify-content:flex-start"><button class="chip" onclick="liveAtt('${l.id}')">✅ سجّل حضور المنضمين</button><button class="chip" onclick="navigator.clipboard.writeText('تذكير: حصة «${esc(l.t)}» يوم '+new Date(${l.at}).toLocaleString('ar-EG')+'. هتلاقي زر الدخول في لوحتك على المنصة قبل الموعد بـ15 دقيقة.').then(()=>flash('تم نسخ التذكير'))">📋 نسخ تذكير</button><button class="chip" onclick="if(confirm('حذف الحصة؟')){DB.live=DB.live.filter(x=>x.id!=='${l.id}');rs()}">🗑️</button></div></div>`}).join(''):'<p class="muted">لا توجد حصص مباشرة.</p>'}`;
+}
+function liveAdd(){
+  const t=$$v('lv_t').trim(),l1=$$v('lv_l1').trim(),l2=$$v('lv_l2').trim(),at=Date.parse($$v('lv_at'));
+  if(!t||isNaN(at))return flash('اكتب العنوان وحدد الموعد.');
+  if(!/^https?:\/\//i.test(l1)||(l2&&!/^https?:\/\//i.test(l2)))return flash('الرابط لازم يبدأ بـ https://');
+  const id=rid();(DB.live=DB.live||[]).push({id,t,g:$$v('lv_g'),grp:$$v('lv_grp').trim(),at,l1,l2});stampBy('live:'+id);rs();
+}
+function liveAtt(id){
+  const l=(DB.live||[]).find(x=>x.id===id);if(!l)return;let n=0;
+  Object.entries(DB.users).forEach(([k,u])=>{if(u.archived||(l.g&&u.g!==l.g)||(l.grp&&u.grp!==l.grp))return;if((getP(k).live||{})[id]){const e=ev(k);e.att=e.att||{};if(!e.att[dkey(l.at)]){e.att[dkey(l.at)]='p';n++}}});
+  flash('تم تسجيل حضور '+n+' طالب');rs();
+}
+function liveJoin(id){try{const p=getP();p.live=p.live||{};p.live[id]=Date.now();const r=setP(p);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+function liveCard(){
+  const now=Date.now(),L=(S.live||[]).filter(l=>l.at>now-3*36e5&&l.at<now+7*864e5).sort((a,b)=>a.at-b.at).slice(0,3);
+  if(!L.length)return '';
+  return `<div class="card" style="margin-top:1rem"><b>🔴 الحصص المباشرة</b>${L.map(l=>{const open=now>=l.at-15*6e4;return `<div style="border-top:2px dashed var(--bd);padding:.5rem 0;margin-top:.4rem"><b>${esc(l.t)}</b> <span class="muted">${new Date(l.at).toLocaleString('ar-EG')}</span><br>${open?`<a class="btn pri" target="_blank" rel="noopener" href="${esc(l.l1)}" onclick="liveJoin('${l.id}')">ادخل الحصة${l.l2?' (الجزء 1)':''}</a>${l.l2?` <a class="btn" target="_blank" rel="noopener" href="${esc(l.l2)}" onclick="liveJoin('${l.id}')">الجزء 2</a>`:''}`:'<span class="muted">زر الدخول بيظهر قبل الموعد بـ15 دقيقة. حدّث الصفحة وقتها.</span>'}</div>`}).join('')}</div>`;
+}
+
+// ================= events, class challenge, term rollover =================
+window.alert=m=>flash(String(m));
+const evFor=u=>(DB.events||[]).filter(e=>e.at>Date.now()-864e5&&(!e.g||e.g===u.g)&&(!e.grp||e.grp===u.grp)).map(e=>({id:e.id,t:e.t,at:e.at,desc:e.desc,pts:e.pts}));
+var _ch=null,_cht=0;
+function chalRank(){
+  if(_ch&&Date.now()-_cht<3000)return _ch;
+  const by={};Object.entries(DB.users).forEach(([k,u])=>{if(u.archived||!u.g)return;const st=ptsStats(k),b=by[u.g]=by[u.g]||{n:0,wk:0,pv:0};b.n++;b.wk+=st.wk;b.pv+=st.prev});
+  _ch=Object.entries(by).map(([g,b])=>{const a=b.wk/b.n,pv=b.pv/b.n;return{g,name:gname(g),avg:+a.toFixed(1),prev:+pv.toFixed(1),pct:Math.round((a-pv)/Math.max(pv,1)*100)}}).sort((x,y)=>y.pct-x.pct);_cht=Date.now();return _ch;
+}
+const chalHtml=(L,me)=>L.map((r,i)=>`<div class="row" style="padding:.2rem 0;${r.g===me?'font-weight:800':''}"><span>${i+1}. ${esc(r.name)}${r.g===me?' ⭐':''}</span><span class="muted">متوسط ${r.avg} (قبلها ${r.prev}) · ${r.pct>=0?'+':''}${r.pct}%</span></div>`).join('');
+function chalCard(){const L=S.chal||[];if(L.length<2)return '';return `<div class="card" style="margin-top:1rem"><b>🏁 تحدي الصفوف هذا الأسبوع</b><p class="muted" style="margin:.2rem 0">الترتيب بنسبة تطوّر متوسط نقاط الصف عن الأسبوع الماضي.</p>${chalHtml(L,(DB.users[S.u]||{}).g)}</div>`}
+function eventReg(id){const p=getP();p.evr=p.evr||{};if(p.evr[id])delete p.evr[id];else p.evr[id]=Date.now();try{const r=setP(p);if(r&&r.catch)r.catch(()=>{})}catch(e){}render()}
+function eventsCard(){
+  const L=(S.events||[]).filter(e=>e.at>Date.now()-864e5).sort((a,b)=>a.at-b.at).slice(0,3);if(!L.length)return '';const p=getP();
+  return `<div class="card" style="margin-top:1rem"><b>🎉 الفعاليات</b>${L.map(e=>{const r=(p.evr||{})[e.id];return `<div style="border-top:2px dashed var(--bd);padding:.5rem 0;margin-top:.4rem"><b>${esc(e.t)}</b> <span class="muted">${new Date(e.at).toLocaleString('ar-EG')}${e.pts?' · جائزة '+e.pts+' نقاط':''}</span>${e.desc?`<p style="margin:.3rem 0">${esc(e.desc)}</p>`:''}<button class="btn ${r?'':'pri'}" onclick="eventReg('${e.id}')">${r?'✓ مسجّل (إلغاء)':'سجّلني'}</button></div>`}).join('')}</div>`;
+}
+function aEvents(){
+  const L=(DB.events||[]).slice().sort((a,b)=>b.at-a.at);
+  const reg=e=>Object.entries(DB.users).filter(([k,u])=>!u.archived&&(!e.g||u.g===e.g)&&(!e.grp||u.grp===e.grp)&&(getP(k).evr||{})[e.id]);
+  return `<div class="card"><h3 style="margin-top:0">➕ فعالية جديدة</h3><div class="row" style="gap:.5rem;flex-wrap:wrap;justify-content:flex-start"><input id="ev_t" placeholder="عنوان الفعالية"><select id="ev_g"><option value="">كل الصفوف</option>${gopts('')}</select><input id="ev_grp" placeholder="المجموعة (اختياري)" style="max-width:150px"><input id="ev_at" type="datetime-local"><input id="ev_p" type="number" min="0" value="5" style="max-width:90px" title="نقاط المشاركة"></div><textarea id="ev_d" rows="2" placeholder="وصف قصير" style="width:100%;margin:.4rem 0"></textarea><button class="btn pri" onclick="evAdd()">إضافة</button></div>
+  ${L.length?L.map(e=>{const r=reg(e);return `<div class="card"><div class="row"><b>${esc(e.t)}</b><span class="tag ${e.at>Date.now()?'ok':''}">${new Date(e.at).toLocaleString('ar-EG')}</span></div><p class="muted" style="margin:.3rem 0">${e.g?esc(gname(e.g)):'كل الصفوف'}${e.grp?' · '+esc(e.grp):''} · مشاركة ${e.pts||0} نقاط · مسجّل ${r.length}</p>
+  ${r.map(([k,u])=>`<span class="tag" style="margin:.15rem">${esc(u.n)} <button class="chip" onclick="ptAdd('${esc(k)}',${(e.pts||0)*2||5},'earn','فائز في: ${esc(e.t)}')">🏆</button></span>`).join('')}
+  <div class="row" style="gap:.4rem;flex-wrap:wrap;justify-content:flex-start;margin-top:.4rem">${e.awarded?'<span class="tag ok">تم منح نقاط المشاركة</span>':`<button class="chip" onclick="evAward('${e.id}')">🏅 امنح كل المسجّلين نقاط المشاركة</button>`}<button class="chip" onclick="if(confirm('حذف الفعالية؟')){DB.events=DB.events.filter(x=>x.id!=='${e.id}');rs()}">🗑️</button></div></div>`}).join(''):'<p class="muted">لا توجد فعاليات.</p>'}`;
+}
+function evAdd(){
+  const t=$$v('ev_t').trim(),at=Date.parse($$v('ev_at'));if(!t||isNaN(at))return flash('اكتب العنوان وحدد الموعد.');
+  const id=rid();(DB.events=DB.events||[]).push({id,t,at,g:$$v('ev_g'),grp:$$v('ev_grp').trim(),pts:Math.max(0,+$$v('ev_p')||0),desc:$$v('ev_d').trim()});stampBy('ev:'+id);rs();
+}
+function evAward(id){
+  const e=(DB.events||[]).find(x=>x.id===id);if(!e||e.awarded||!confirm('منح '+(e.pts||0)+' نقاط لكل المسجّلين؟'))return;
+  Object.entries(DB.users).forEach(([k,u])=>{if(u.archived||(e.g&&u.g!==e.g)||(e.grp&&u.grp!==e.grp)||!(getP(k).evr||{})[id])return;const v=ev(k);(v.pts=v.pts||[]).push({t:Date.now(),n:e.pts||0,k:'earn',r:'مشاركة في: '+e.t,b:(S.me&&S.me.n)||''});stampBy('pts:'+k)});
+  e.awarded=true;rs();
+}
+function aTerm(){
+  const c=chalRank();
+  return `<div class="card"><h3 style="margin-top:0">🏁 تحدي الصفوف (الأسبوع الحالي)</h3>${c.length?chalHtml(c,''):'<p class="muted">لا بيانات بعد.</p>'}</div>
+  <div class="card"><h3 style="margin-top:0">🔄 بدء ترم جديد</h3><p class="muted">بيحفظ نقاط وحضور الترم الحالي في أرشيف كل طالب ثم يصفّرهم. مفيش حاجة بتتمسح نهائياً، ومش بيغيّر الصفوف.</p>
+  <label style="display:flex;gap:.4rem"><input type="checkbox" id="tm_p" checked> أرشفة النقاط وتصفيرها</label><label style="display:flex;gap:.4rem"><input type="checkbox" id="tm_a" checked> أرشفة الحضور وتصفيره</label>
+  <label>تاريخ بداية الترم الجديد<input id="tm_d" type="date" value="${dkey(Date.now())}"></label><label style="display:flex;gap:.4rem"><input type="checkbox" id="tm_b"> أخدت Backup قبل كده</label><button class="btn pri" onclick="termStartNew()">ابدأ ترم جديد</button></div>`;
+}
+function termStartNew(){
+  if(!document.getElementById('tm_b').checked)return flash('خد Backup الأول وعلّم على الخانة.');
+  if(!confirm('بدء ترم جديد؟ العملية دي هتصفّر نقاط/حضور كل الطلاب (مع الأرشفة).'))return;
+  const P=document.getElementById('tm_p').checked,A=document.getElementById('tm_a').checked;
+  Object.keys(DB.users).forEach(k=>{const e=ev(k);if(P){e.ptsArch=(e.ptsArch||[]).concat(e.pts||[]);e.pts=[]}if(A){e.attArch=Object.assign(e.attArch||{},e.att||{});e.att={}}});
+  const d=$$v('tm_d');if(d)DB.courseMeta.startDate=d;flash('تم بدء الترم الجديد.');rs();
+}
 function addStu(){
   const code=$$v('nid').trim(),n=$$v('nn').trim(),grp=$$v('ngrp').trim();
   if(!/^[A-Za-z0-9\-_]{3,20}$/.test(code)||!n){S.aerr='اكتب كودًا صحيحًا (3–20 حرف/رقم)، واسم الطالب.';return render()}
@@ -1477,7 +1624,7 @@ function delA(id){DB.anns=DB.anns.filter(x=>x.id!==id);rs()}
 function aSet0(){
   const s=DB.settings;
   return `<div class="card"><h3>هوية الأكاديمية</h3><input id="s_tag" dir="ltr" value="${esc(s.tag)}" placeholder="Tagline (EN)"><input id="s_tagar" value="${esc(s.tagAr)}" placeholder="الشعار بالعربي">
-  <input id="s_wa" dir="ltr" value="${esc(s.wa)}" placeholder="رقم واتساب بالصيغة الدولية، مثل 971500000000"><input id="s_fb" dir="ltr" value="${esc(s.fbWa||'')}" placeholder="رقم واتساب المقترحات والشكاوى (منفصل)"><input id="s_link" dir="ltr" value="${esc(s.link)}" placeholder="رابط الأكاديمية أو الصفحة (https://...)">
+  <input id="s_wa" dir="ltr" value="${esc(s.wa)}" placeholder="رقم واتساب بالصيغة الدولية، مثل 971500000000"><input id="s_fb" dir="ltr" value="${esc(s.fbWa||'')}" placeholder="رقم واتساب المقترحات والشكاوى (منفصل)"><input id="s_gm" type="number" min="1" max="10" value="${esc(s.giftMax||3)}" title="أقصى نقاط في الهدية الواحدة" placeholder="أقصى نقاط للهدية (3)"><input id="s_link" dir="ltr" value="${esc(s.link)}" placeholder="رابط الأكاديمية أو الصفحة (https://...)">
   <label class="tgl"><input type="checkbox" id="s_da" ${s.showDashAnn?'checked':''}> إظهار آخر إعلانين في لوحة الطالب</label><br><br>
   <label>نبذة عن الأكاديمية (About)<textarea id="s_about" rows="4" dir="ltr">${esc(s.about||ABOUT)}</textarea></label>
   <button class="btn pri" onclick="saveSet()">حفظ الإعدادات</button></div>
@@ -1485,7 +1632,7 @@ function aSet0(){
   <div class="card" style="margin-top:1rem"><h3>النسخ الاحتياطي (JSON Export / Import)</h3><p class="muted" style="margin:.2rem 0">كل بيانات المنصة (خطة الحصص ومحتواها الكامل والصور وملفات PDF والاختبارات، الإعلانات، الطلاب بالأكواد، الدرجات والتقييمات) محفوظة في هذا المتصفح. صدّر النسخة واحتفظ بها في ملف آمن.</p>
   <textarea id="bk" rows="5" dir="ltr" placeholder="JSON"></textarea><button class="btn pri" onclick="exp()">تجهيز النسخة</button> <button class="btn alt" onclick="dlBackup()">تنزيل ملف .json</button> <button class="btn" onclick="imp()">استعادة من النص</button> ${cb('reset','resetAll',null,'إعادة الضبط الافتراضي')}<p id="bm" class="muted"></p></div>`;
 }
-function saveSet(){const s=DB.settings;s.tag=$$v('s_tag');s.tagAr=$$v('s_tagar');s.about=$$v('s_about').trim();s.wa=$$v('s_wa').trim();s.fbWa=$$v('s_fb').trim();const l=$$v('s_link').trim();s.link=safe(l)?l:'';s.showDashAnn=$('#s_da').checked;rs()}
+function saveSet(){const s=DB.settings;s.tag=$$v('s_tag');s.tagAr=$$v('s_tagar');s.about=$$v('s_about').trim();s.wa=$$v('s_wa').trim();s.fbWa=$$v('s_fb').trim();s.giftMax=Math.max(1,Math.min(10,+$$v('s_gm')||3));const l=$$v('s_link').trim();s.link=safe(l)?l:'';s.showDashAnn=$('#s_da').checked;rs()}
 function buildExportPayload(){const prog={};Object.keys(DB.users).forEach(i=>prog[i]=getP(i));DB.settings.lb=Date.now();save();return JSON.stringify({v:5,exportedAt:new Date().toISOString(),db:DB,prog})}
 function exp(){$('#bk').value=buildExportPayload();$('#bk').select();$('#bm').textContent='تم تجهيز النسخة في المربع — انسخها أو اضغط تنزيل ملف .json.'}
 function dlBackup(){
@@ -2564,11 +2711,11 @@ const L2G_FIREBASE_CONFIG = {
       const t=await ref('rev').transaction(cur=>cur===null||cur===rev?rev+1:undefined);
       if(!t.committed)return clash();
       rev=t.snapshot.val();
-      const up={content:JSON.stringify(contentOf()),admin:JSON.stringify({users:noPw(DB.users),ev:DB.ev,exams:DB.exams||[],bank:DB.bank||[],by:DB.by||{},ptables:(DB.tables||[]).filter(t=>t.vis==='t')})};
+      const up={content:JSON.stringify(contentOf()),admin:JSON.stringify({users:noPw(DB.users),ev:DB.ev,exams:DB.exams||[],bank:DB.bank||[],by:DB.by||{},live:DB.live||[],events:DB.events||[],ptables:(DB.tables||[]).filter(t=>t.vis==='t')})};
       Object.entries(DB.users).forEach(([code,u])=>{
         if(!u.uid)return;
         const e=ev(code);
-        up['students/'+u.uid]=u.archived?null:JSON.stringify({code,user:Object.assign(noPw({x:u}).x,{fee:undefined}),ev:Object.assign({},e,{pay:undefined,notes:e.notes.filter(n=>n.vis)})});
+        up['students/'+u.uid]=u.archived?null:JSON.stringify({code,user:Object.assign(noPw({x:u}).x,{fee:undefined}),ev:Object.assign({},e,{pay:undefined,notes:e.notes.filter(n=>n.vis),pts:(e.pts||[]).map(x=>({t:x.t,n:x.n,k:x.k,r:x.r})),rk:ptsRank(code)}),live:liveFor(u),events:evFor(u),chal:chalRank()});
       });
       await ref('').update(up);
       say_('✓ محفوظ في السحابة');
@@ -2593,7 +2740,7 @@ const L2G_FIREBASE_CONFIG = {
       // keep a copy of this device's data before replacing it with the cloud copy
       try{localStorage.setItem('l2g:backup-before-cloud',JSON.stringify(DB))}catch(e){}
       applyContent(c);
-      if(a){DB.users=a.users||{};DB.ev=a.ev||{};DB.exams=a.exams||[];DB.bank=a.bank||[];DB.by=a.by||{};DB.tables=(DB.tables||[]).filter(t=>t.vis!=='t').concat(a.ptables||[]);localSave()}
+      if(a){DB.users=a.users||{};DB.ev=a.ev||{};DB.exams=a.exams||[];DB.bank=a.bank||[];DB.by=a.by||{};DB.live=a.live||[];DB.events=a.events||[];DB.tables=(DB.tables||[]).filter(t=>t.vis!=='t').concat(a.ptables||[]);localSave()}
       for(const [code,u] of Object.entries(DB.users)){
         if(!u.uid)continue;
         const p=await read('progress/'+u.uid);
@@ -2608,14 +2755,14 @@ const L2G_FIREBASE_CONFIG = {
     const me=await read('students/'+uid);
     if(!me){await auth.signOut();S.err='الحساب غير مفعّل. راجع المدرس.';return}
     if(me.user&&me.user.frozen){await auth.signOut();S.err='تم تعليق حسابك مؤقتاً. تواصل مع المدرس.';return}
-    DB.users={[me.code]:Object.assign({levelHistory:[]},me.user)};DB.ev={[me.code]:me.ev};
+    DB.users={[me.code]:Object.assign({levelHistory:[]},me.user)};DB.ev={[me.code]:me.ev};S.live=me.live||[];S.events=me.events||[];S.chal=me.chal||[];
     let p=await read('progress/'+uid);
     mySess=Math.random().toString(36).slice(2)+Date.now().toString(36);   // one active device per student
     try{p=Object.assign({},p||{},{sess:mySess});await ref('progress/'+uid).set(JSON.stringify(p))}catch(e){console.warn(e)}
     if(p)sv('p:'+me.code,p);
     const rr=ref('progress/'+uid),hh=snap=>{try{const v=JSON.parse(snap.val()||'{}');if(v.sess&&v.sess!==mySess){mySess='';S.err='تم تسجيل الدخول بحسابك من جهاز آخر، فتم إنهاء هذه الجلسة.';auth.signOut()}}catch(e){}};
     rr.on('value',hh);unsubs.push(()=>rr.off('value',hh));
-    const fz=ref('students/'+uid),fh=snap=>{try{const v=JSON.parse(snap.val()||'null');if(v&&v.user&&v.user.frozen){S.err='تم تعليق حسابك مؤقتاً. تواصل مع المدرس.';auth.signOut()}}catch(e){}};
+    const fz=ref('students/'+uid),fh=snap=>{try{const v=JSON.parse(snap.val()||'null');if(v&&v.user&&v.user.frozen){S.err='تم تعليق حسابك مؤقتاً. تواصل مع المدرس.';auth.signOut()}else if(v){S.live=v.live||[];S.events=v.events||[];S.chal=v.chal||[];if(S.v==='dash')render()}}catch(e){}};
     fz.on('value',fh);unsubs.push(()=>fz.off('value',fh));
     S.chpw=!!(me.user&&me.user.mustChange&&!(p&&p.pwAt&&p.pwAt>=(me.user.mcAt||0)));
     S.u=me.code;ready=true;setTimeout(attCheckin,0);
