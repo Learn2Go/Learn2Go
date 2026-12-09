@@ -387,7 +387,7 @@ function normalizeDB(raw){
 }
 
 let DB=normalizeDB(ld('l2g:db',null));
-let save=()=>{try{sv('l2g:db',DB)}catch(e){}};
+let save=()=>{try{stampChanges();sv('l2g:db',DB)}catch(e){}};
 save();
 
 // ================= state & helpers =================
@@ -648,15 +648,15 @@ function style(){
 function admin(){
   if(!S.t)return `<div class="card" style="max-width:380px;margin:2rem auto"><h2 style="margin-top:0">منطقة المدرس</h2><label>البريد الإلكتروني<input id="tem" type="email" dir="ltr" autocomplete="username"></label><label>كلمة السر<input id="tpw" type="password" autocomplete="current-password"></label><p style="color:var(--bad);margin:0 0 .6rem">${S.aerr}</p><button class="btn pri" onclick="tLogin()">دخول</button></div>`;
   if(S.tab==='plan60'&&S.editSessNo&&getSess(S.editSessNo))return `<p class="muted" id="cloud">${cloudStatus()}</p>${sessionInlineEditor(getSess(S.editSessNo))}`;
-  const ALL={plan60:'الحصص والدروس',bank:'بنك الأسئلة',exams:'الامتحانات',tbl:'📋 الجداول',subs:'📥 التسليمات',pl:'🧪 مستوى: قيد المراجعة'+plcBadge(),pld:'✅ مستوى: منجز',stu:'الطلاب (حسب الصف)',cls:'الحضور والاشتراكات',reg:'🆕 التسجيلات'+regBadge(),anns:'الإعلانات',set:'الإعدادات و Backup',usr:'👥 المستخدمين'},rl=S.rl||'owner';
-  const SEC=[['edu','📚 الجزء التعليمي',['plan60','bank','exams','tbl','subs','pl','pld']],['adm','🗂️ الجزء الإداري',['stu','cls','reg','anns']],['own','⚙️ المالك',['set','usr']]].filter(x=>rl==='owner'||(rl==='admin'&&x[0]==='adm')||(rl==='teacher'&&x[0]==='edu'));
+  const ALL={plan60:'الحصص والدروس',bank:'بنك الأسئلة',exams:'الامتحانات',tbl:'📋 الجداول',subs:'📥 التسليمات',pl:'🧪 مستوى: قيد المراجعة'+plcBadge(),pld:'✅ مستوى: منجز',stu:'الطلاب (حسب الصف)',cls:'الحضور والاشتراكات',reg:'🆕 التسجيلات'+regBadge(),anns:'الإعلانات',set:'الإعدادات و Backup',usr:'👥 المستخدمين',team:'📊 متابعة الفريق'},rl=S.rl||'owner';
+  const SEC=[['edu','📚 الجزء التعليمي',['plan60','bank','exams','tbl','subs','pl','pld']],['adm','🗂️ الجزء الإداري',['stu','cls','reg','anns']],['own','⚙️ المالك',['set','usr','team']]].filter(x=>rl==='owner'||(rl==='admin'&&x[0]==='adm')||(rl==='teacher'&&x[0]==='edu'));
   const cur=SEC.find(x=>x[2].includes(S.tab))||SEC[0];if(!cur[2].includes(S.tab))S.tab=cur[2][0];
   const T=cur[2].map(k=>[k,ALL[k]]),lb=DB.settings.lb;
   return `<div class="row"><h2 style="margin:.5rem 0">لوحة تحكم المدرس</h2><button class="btn" onclick="tOut()">خروج المدرس</button></div><p class="muted" id="cloud">${cloudStatus()}</p>
   ${(rl==='owner'&&(!lb||Date.now()-lb>7*24*H))?`<div class="note" style="border-color:var(--bad)">⚠️ لم تأخذ نسخة احتياطية JSON منذ أكثر من أسبوع. افتح الإعدادات ← النسخ الاحتياطي.</div>`:''}
   ${SEC.length>1?`<div class="tabs">${SEC.map(x=>`<button class="btn ${x===cur?'pri':''}" onclick="S.tab='${x[2][0]}';S.editSessNo=null;S.aerr='';S.cf=null;render()">${x[1]}</button>`).join('')}</div>`:''}
   <div class="tabs">${T.map(t=>`<button class="chip ${S.tab===t[0]?'on':''}" style="font-size:1.05rem;padding:.35rem 1rem" onclick="S.tab='${t[0]}';S.editSessNo=null;S.aerr='';S.cf=null;render()">${t[1]}${t[0]==='subs'?`<span id="subn">${newCount()?' ('+newCount()+')':''}</span>`:''}</button>`).join('')}</div>
-  ${S.tab==='usr'?aUsr():S.tab==='pl'?aPlc(false):S.tab==='pld'?aPlc(true):S.tab==='reg'?aReg():S.tab==='subs'?aSubs():S.tab==='plan60'?aPlans():S.tab==='stu'?aStu():S.tab==='cls'?aSheet():S.tab==='exams'?aExams():S.tab==='bank'?aBank():S.tab==='anns'?aAnns():S.tab==='tbl'?aTables():aSet()}`;
+  ${S.tab==='team'?aTeam():S.tab==='usr'?aUsr():S.tab==='pl'?aPlc(false):S.tab==='pld'?aPlc(true):S.tab==='reg'?aReg():S.tab==='subs'?aSubs():S.tab==='plan60'?aPlans():S.tab==='stu'?aStu():S.tab==='cls'?aSheet():S.tab==='exams'?aExams():S.tab==='bank'?aBank():S.tab==='anns'?aAnns():S.tab==='tbl'?aTables():aSet()}`;
 }
 
 // ---- Admin Tab 1: Unified 60-Session Manager + Full Per-Session Content Editor ----
@@ -808,7 +808,7 @@ function tDel(id){if(!confirm('حذف الجدول نهائيًا؟'))return;DB.
 function tDup(id){const t=tbl(id);if(!t)return;const n=JSON.parse(JSON.stringify(t));n.id=rid();n.name+=' (نسخة)';DB.tables.push(n);S.tblEdit=n.id;rs()}
 function tName(id,v){const t=tbl(id);if(t){t.name=v;save()}}
 function tVis(id,v){const t=tbl(id);if(t){t.vis=v;rs()}}
-function tColAdd(id){const t=tbl(id);t.cols.push({id:rid(),n:'عمود '+(t.cols.length+1),t:'text'});rs()}
+function tColAdd(id){const t=tbl(id),c={id:rid(),n:'عمود '+(t.cols.length+1),t:'text'};t.cols.push(c);S.tcol=c.id;rs()}
 function tColDel(id,cid){const t=tbl(id);if(!confirm('حذف العمود وبياناته؟'))return;t.cols=t.cols.filter(c=>c.id!==cid);t.rows.forEach(r=>{delete r.c[cid]});rs()}
 function tColMove(id,cid,d){const t=tbl(id),i=t.cols.findIndex(c=>c.id===cid),j=i+d;if(j<0||j>=t.cols.length)return;[t.cols[i],t.cols[j]]=[t.cols[j],t.cols[i]];rs()}
 function tColName(id,cid,v){const c=tbl(id).cols.find(x=>x.id===cid);c.n=v;save()}
@@ -834,17 +834,16 @@ function aTables(){
   const t=tbl(S.tblEdit);
   if(!t)return `<div class="card"><div class="row"><div><h3 style="margin:0">📋 الجداول</h3><span class="muted">اعمل أي جدول بنفسك: أعمدة وصفوف وحالات بألوان، وحدد مين يشوفه.</span></div><button class="btn pri" onclick="tNew()">➕ جدول جديد</button></div>
     ${(DB.tables||[]).map(x=>`<div class="srow row"><div dir="auto"><b>${esc(x.name)}</b> <span class="muted">· ${x.rows.length} صف · ${x.vis==='all'?'كل الطلاب':x.vis==='t'?'أنت بس':esc(gname(x.vis))}</span></div><div><button class="chip" onclick="S.tblEdit='${x.id}';render()">✏️ تعديل</button> <button class="chip" onclick="tDup('${x.id}')">نسخ</button></div></div>`).join('')||'<p class="muted">لسه مفيش جداول.</p>'}</div>`;
-  return `<div class="card"><div class="row"><button class="chip" onclick="S.tblEdit=null;render()">← كل الجداول</button><button class="chip" onclick="tDel('${t.id}')">🗑 حذف الجدول</button></div>
-    <label>اسم الجدول<input value="${esc(t.name)}" oninput="tName('${t.id}',this.value)" dir="auto"></label>
-    <label>مين يشوفه؟<select onchange="tVis('${t.id}',this.value)"><option value="all" ${t.vis==='all'?'selected':''}>كل الطلاب</option>${GK.map(g=>`<option value="${g[0]}" ${t.vis===g[0]?'selected':''}>${g[1]}</option>`).join('')}<option value="t" ${t.vis==='t'?'selected':''}>أنا بس (المدرس)</option></select></label>
-    <h4>الأعمدة</h4>
-    ${t.cols.map((c,i)=>`<div class="srow" style="padding:.5rem 0;border-top:2px dashed var(--bd)"><div style="display:flex;gap:.3rem;flex-wrap:wrap;align-items:center"><input value="${esc(c.n)}" oninput="tColName('${t.id}','${c.id}',this.value)" dir="auto" style="flex:1;min-width:120px"><select onchange="tColType('${t.id}','${c.id}',this.value)">${Object.entries(TTYPE).map(([k,n])=>`<option value="${k}" ${c.t===k?'selected':''}>${n}</option>`).join('')}</select><button class="chip" onclick="tColMove('${t.id}','${c.id}',-1)">⬆</button><button class="chip" onclick="tColMove('${t.id}','${c.id}',1)">⬇</button><button class="chip" onclick="tColDel('${t.id}','${c.id}')">🗑</button></div>
-      ${c.t==='status'?`<div style="margin-top:.4rem">${(c.opts||[]).map((o,k)=>`<div style="display:flex;gap:.3rem;margin:.2rem 0"><button class="chip" title="غيّر اللون" style="background:${TCOL[o.c%5][0]};color:#fff" onclick="tOptCol('${t.id}','${c.id}',${k})">${TCOL[o.c%5][1]}</button><input value="${esc(o.l)}" oninput="tOptName('${t.id}','${c.id}',${k},this.value)" dir="auto" style="flex:1"><button class="chip" onclick="tOptDel('${t.id}','${c.id}',${k})">✕</button></div>`).join('')}<button class="chip" onclick="tOptAdd('${t.id}','${c.id}')">➕ خيار</button></div>`:''}</div>`).join('')}
-    <button class="chip" onclick="tColAdd('${t.id}')">➕ عمود</button>
-    <h4>الصفوف</h4>
-    <div style="overflow-x:auto"><table class="tt"><thead><tr>${t.cols.map(c=>`<th>${esc(c.n)}</th>`).join('')}<th></th></tr></thead><tbody>${t.rows.map(r=>`<tr>${t.cols.map(c=>`<td>${tCellEdit(t,r,c)}</td>`).join('')}<td style="white-space:nowrap"><button class="chip" onclick="tRowMove('${t.id}','${r.id}',-1)">⬆</button><button class="chip" onclick="tRowMove('${t.id}','${r.id}',1)">⬇</button><button class="chip" onclick="tRowDel('${t.id}','${r.id}')">🗑</button></td></tr>`).join('')}</tbody></table></div>
-    <p><button class="btn pri" onclick="tRowAdd('${t.id}',1)">➕ صف</button> <button class="chip" onclick="tRowAdd('${t.id}',5)">➕ 5 صفوف</button></p>
-    <h4>شكله عند الطالب</h4>${tableView(t)}</div>`;
+  const pc=t.cols.find(x=>x.id===S.tcol),T_=`'${t.id}'`;
+  const panel=pc?`<div class="note" style="margin:.5rem 0"><div style="display:flex;gap:.3rem;flex-wrap:wrap;align-items:center"><b>⚙️ إعدادات العمود «${esc(pc.n)}»</b><select onchange="tColType(${T_},'${pc.id}',this.value)">${Object.entries(TTYPE).map(([k,n])=>`<option value="${k}" ${pc.t===k?'selected':''}>${n}</option>`).join('')}</select><button class="chip" onclick="tColMove(${T_},'${pc.id}',-1)">⬆ قدّم</button><button class="chip" onclick="tColMove(${T_},'${pc.id}',1)">⬇ أخّر</button><button class="chip" onclick="tColDel(${T_},'${pc.id}')">🗑 حذف العمود</button><button class="chip" onclick="S.tcol=null;render()">✕ إغلاق</button></div>
+    ${pc.t==='status'?`<div style="margin-top:.4rem">${(pc.opts||[]).map((o,k)=>`<div style="display:flex;gap:.3rem;margin:.2rem 0"><button class="chip" title="غيّر اللون" style="background:${TCOL[o.c%5][0]};color:#fff" onclick="tOptCol(${T_},'${pc.id}',${k})">${TCOL[o.c%5][1]}</button><input value="${esc(o.l)}" oninput="tOptName(${T_},'${pc.id}',${k},this.value)" dir="auto" style="flex:1"><button class="chip" onclick="tOptDel(${T_},'${pc.id}',${k})">✕</button></div>`).join('')}<button class="chip" onclick="tOptAdd(${T_},'${pc.id}')">➕ خيار</button></div>`:''}</div>`:'';
+  const hin='background:transparent;color:inherit;border:0;box-shadow:none;padding:.2rem;font:inherit;font-weight:700;text-align:center;min-width:90px;width:100%';
+  return `<div class="card"><div class="row"><button class="chip" onclick="S.tblEdit=null;S.tcol=null;render()">← كل الجداول</button><div><button class="chip" onclick="tDup('${t.id}')">📄 نسخة</button> <button class="chip" onclick="tDel('${t.id}')">🗑 حذف الجدول</button></div></div>
+    <div class="row" style="gap:.5rem;flex-wrap:wrap;margin:.6rem 0"><input value="${esc(t.name)}" oninput="tName('${t.id}',this.value)" dir="auto" placeholder="اسم الجدول" style="flex:1;min-width:180px;font-weight:700"><select onchange="tVis('${t.id}',this.value)" title="مين يشوفه؟"><option value="all" ${t.vis==='all'?'selected':''}>يشوفه: كل الطلاب</option>${GK.map(g=>`<option value="${g[0]}" ${t.vis===g[0]?'selected':''}>يشوفه: ${g[1]}</option>`).join('')}<option value="t" ${t.vis==='t'?'selected':''}>يشوفه: أنا بس (المدرس)</option></select></div>
+    ${panel}
+    <div style="overflow-x:auto"><table class="tt"><thead><tr>${t.cols.map(c=>`<th><div style="display:flex;gap:.2rem;align-items:center"><input value="${esc(c.n)}" oninput="tColName('${t.id}','${c.id}',this.value)" dir="auto" style="${hin}"><button class="chip" title="إعدادات العمود" onclick="S.tcol=S.tcol==='${c.id}'?null:'${c.id}';render()">⚙️</button></div></th>`).join('')}<th><button class="chip" title="إضافة عمود" onclick="tColAdd('${t.id}')">➕ عمود</button></th></tr></thead><tbody>${t.rows.map(r=>`<tr>${t.cols.map(c=>`<td>${tCellEdit(t,r,c)}</td>`).join('')}<td style="white-space:nowrap"><button class="chip" onclick="tRowMove('${t.id}','${r.id}',-1)">⬆</button><button class="chip" onclick="tRowMove('${t.id}','${r.id}',1)">⬇</button><button class="chip" onclick="tRowDel('${t.id}','${r.id}')">🗑</button></td></tr>`).join('')}</tbody></table></div>
+    <p style="margin:.6rem 0"><button class="btn pri" onclick="tRowAdd('${t.id}',1)">➕ صف</button> <button class="chip" onclick="tRowAdd('${t.id}',5)">➕ 5 صفوف</button></p>
+    <details><summary>👁 شكله عند الطالب</summary>${tableView(t)}</details></div>`;
 }
 
 /* ===== hard words: wrong answers collect here, 3 right in a row retires a word ===== */
@@ -1311,7 +1310,7 @@ function aReg(){
     return `<div class="card"><div class="row"><b>${me}</b><span class="tag ${cl}">${sl}</span></div>
     <p class="muted" style="margin:.3rem 0">${esc(gname(r.g))} · سن: ${esc(r.age||'-')} · ${esc(r.country||'')} ${esc(r.city||'')} · ${new Date(r.t||0).toLocaleDateString('ar-EG')}</p>
     <p style="margin:.3rem 0">ولي الأمر: ${esc(r.par||'-')} · <span dir="ltr">${esc(r.parPh||'')}</span>${r.ph?' · الطالب: <span dir="ltr">'+esc(r.ph)+'</span>':''}<br>أنسب وقت: ${esc(r.when||'-')}${r.src?' · المصدر: '+esc(r.src):''}${r.note?'<br>ملاحظات: '+esc(r.note):''}</p>
-    ${r.test?`<p>📝 الاختبار: <b>${r.test.score} / ${r.test.total}</b></p>`:''}${r.pay?`<p>💰 دُفع: <b>${esc(r.pay.amt)}</b> · ${esc(r.pay.method)}</p>`:''}
+    ${r.test?`<p>📝 الاختبار: <b>${r.test.score} / ${r.test.total}</b></p>`:''}${r.pay?`<p>💰 دُفع: <b>${esc(r.pay.amt)}</b> · ${esc(r.pay.method)}${r.pay.by?' · سجّله: '+esc(r.pay.by.n):''}</p>`:''}
     ${enrolled?`<div class="note">✓ تمت إضافته كطالب بكود ${esc(r.code||'')}</div>`:`<div class="row" style="gap:.4rem;flex-wrap:wrap">
       <a class="chip" target="_blank" rel="noopener" href="${wSlots}" onclick="regSet('${pid}',{st:'sent'})">📅 أرسل المواعيد</a>
       <a class="chip" target="_blank" rel="noopener" href="${wTest}">📝 أرسل رابط الاختبار</a></div>
@@ -1324,12 +1323,12 @@ function aReg(){
   ${L.length?L.map(card).join(''):'<p class="muted">لا توجد طلبات تسجيل بعد.</p>'}`;
 }
 const regSet=(id,patch)=>{try{cloudSignUpd(id,patch)}catch(e){S.aerr=e.message}};
-function regPay(id){const a=$$v('pa_'+id).trim(),m=$$v('pm_'+id).trim();if(!a)return flash('اكتب المبلغ.');regSet(id,{pay:{amt:a,method:m||'-',at:Date.now()}})}
+function regPay(id){const a=$$v('pa_'+id).trim(),m=$$v('pm_'+id).trim();if(!a)return flash('اكتب المبلغ.');regSet(id,{pay:{amt:a,method:m||'-',at:Date.now(),by:sig()}})}
 function regEnroll(id){
   const r=(S.signups||{})[id];if(!r)return;
   const g=$$v('eg_'+id)||r.g,code=nextStudentCode(g);
   DB.users[code]={code,n:r.n,g,grp:$$v('egp_'+id).trim(),slot:$$v('es_'+id).trim(),archived:false,levelHistory:[],age:r.age||'',ph:r.ph||'',par:r.par||'',parPh:r.parPh||'',area:[r.country,r.city].filter(Boolean).join(' - '),from:id};
-  regSet(id,{st:'enrolled',code});
+  stampBy('new:'+code);regSet(id,{st:'enrolled',code,by:sig()});
   S.tab='stu';S.stuGrade=g;S.sel=code;S.aerr='';rs();
 }
 
@@ -1370,14 +1369,14 @@ function aPlc(done){
   <p class="muted" style="margin:.3rem 0">${esc(r.n||'بدون اسم')} · <span dir="ltr">${esc(r.ph||'بدون رقم')}</span> · ${new Date(r.t||0).toLocaleString('ar-EG')}</p>
   <p style="margin:.3rem 0">📝 أسئلة الاختيار: <b>${r.score}/${r.total}</b> · الكتابة (${r.words||0} كلمة):</p><div class="note en" dir="ltr" style="white-space:pre-wrap">${esc(r.wr||'')}</div>
   <p style="margin:.4rem 0">🎙️ التحدث: ${r.spk?'<span class="tag ok">استُلم ✓</span>':'<span class="tag">لم يُستلم</span>'} <button class="chip" onclick="plcSet('${k}',{spk:${!r.spk}})">${r.spk?'إلغاء التعليم':'استلمت التسجيل ✓'}</button></p>
-  ${done?`<div class="note">المستوى: <b>${esc(e.lv)}</b> · كتابة ${esc(e.w)}/10 · تحدث ${esc(e.s)}/10${e.c?'<br>'+esc(e.c):''}</div>
+  ${done?`<div class="note">المستوى: <b>${esc(e.lv)}</b> · كتابة ${esc(e.w)}/10 · تحدث ${esc(e.s)}/10${e.c?'<br>'+esc(e.c):''}<br><span class="muted">قيّمه: ${esc((e.by||{}).n||'-')}</span></div>
   <div class="row" style="gap:.4rem;flex-wrap:wrap">${r.ph?`<a class="chip" target="_blank" rel="noopener" href="${waLink(r.ph,plcMsg(r))}">📲 أرسل النتيجة واتساب</a>`:`<button class="chip" onclick="navigator.clipboard.writeText(plcMsg(S.placements['${k}'])).then(()=>flash('تم نسخ الرسالة'))">📋 نسخ رسالة النتيجة</button>`}<button class="chip" onclick="plcSet('${k}',{st:'pending'})">↩️ رجّع للمراجعة</button></div>`
   :`<div class="row" style="gap:.4rem;flex-wrap:wrap"><select id="pl_lv_${k}">${['A1','A2','B1','B2','C1'].map(x=>`<option>${x}</option>`).join('')}</select><input id="pl_w_${k}" type="number" min="0" max="10" placeholder="الكتابة /10" style="max-width:110px"><input id="pl_s_${k}" type="number" min="0" max="10" placeholder="التحدث /10" style="max-width:110px"></div><textarea id="pl_c_${k}" rows="2" placeholder="ملاحظات للطالب" style="width:100%;margin:.4rem 0"></textarea><button class="chip" onclick="plcSave('${k}')">💾 حفظ التقييم (ينقله لمنجز)</button>`}
   <button class="chip" style="margin-top:.4rem" onclick="if(confirm('حذف الاختبار؟'))cloudPlcDel('${k}')">🗑️ حذف</button></div>`};
   return L.length?L.map(card).join(''):`<p class="muted">${done?'لا توجد اختبارات منجزة بعد.':'لا توجد اختبارات قيد المراجعة.'}</p>`;
 }
 const plcSet=(id,p)=>{try{cloudPlcUpd(id,p)}catch(e){S.aerr=e.message}};
-function plcSave(id){const w=+$$v('pl_w_'+id),sp=+$$v('pl_s_'+id);if(isNaN(w)||isNaN(sp)||$$v('pl_w_'+id)===''||$$v('pl_s_'+id)==='')return flash('اكتب درجة الكتابة والتحدث (0–10).');plcSet(id,{st:'done',ev:{lv:$$v('pl_lv_'+id),w,s:sp,c:$$v('pl_c_'+id).trim(),at:Date.now()}})}
+function plcSave(id){const w=+$$v('pl_w_'+id),sp=+$$v('pl_s_'+id);if(isNaN(w)||isNaN(sp)||$$v('pl_w_'+id)===''||$$v('pl_s_'+id)==='')return flash('اكتب درجة الكتابة والتحدث (0–10).');plcSet(id,{st:'done',ev:{lv:$$v('pl_lv_'+id),w,s:sp,c:$$v('pl_c_'+id).trim(),at:Date.now(),by:sig()}})}
 
 // ================= roles: staff & teachers =================
 const inScope=u=>{const sc=S.rl==='teacher'&&S.scope;if(!sc)return true;const g=sc.grades||[],gr=sc.groups||[];return(!g.length||g.includes(u.g))&&(!gr.length||gr.includes(u.grp))};
@@ -1395,16 +1394,50 @@ function aUsr(){
   ${x.rl==='teacher'?`<div>${gchk('sg_'+x.k,(x.scope||{}).grades)}<input id="sgr_${x.k}" value="${esc(((x.scope||{}).groups||[]).join(', '))}" placeholder="المجموعات" style="margin:.3rem 0"><button class="chip" onclick="staffScope('${x.k}')">💾 حفظ النطاق</button></div>`:''}
   <div class="row" style="gap:.4rem;flex-wrap:wrap;margin-top:.4rem"><button class="chip" onclick="staffSet('${x.k}',${!x.active})">${x.active?'⏸ إيقاف':'▶️ تفعيل'}</button><button class="chip" onclick="staffReset('${esc(x.em)}')">📧 إرسال رابط تغيير كلمة السر</button><button class="chip" onclick="if(confirm('حذف ${esc(x.n)} نهائياً من الصلاحيات؟'))staffDel('${x.k}')">🗑️ حذف</button></div></div>`).join(''):'<p class="muted">لا يوجد موظفون أو مدرسون بعد.</p>'}`;
 }
+
+// ================= who did what (stamps) + team view =================
+var _sn=null;
+const sig=()=>({u:(S.me&&S.me.u)||'',n:(S.me&&S.me.n)||'المالك',at:Date.now()});
+const stampBy=k=>{if(S.t){DB.by=DB.by||{};DB.by[k]=sig()}};
+const STAMPC=[['sessions60','no'],['exams','id'],['bank','id'],['tables','id']];
+const _strip=i=>JSON.stringify(i);
+function snapInit(){_sn={};STAMPC.forEach(([c,k])=>(DB[c]||[]).forEach(i=>{_sn[c+':'+i[k]]=_strip(i)}))}
+function stampChanges(){
+  if(!_sn||!S.t||!S.me)return;
+  STAMPC.forEach(([c,k])=>(DB[c]||[]).forEach(i=>{const key=c+':'+i[k],h=_strip(i);if(_sn[key]!==h){if(key in _sn){DB.by=DB.by||{};DB.by[key]=sig()}_sn[key]=h}}));
+}
+const CATL={new:'طلاب أضافهم',act:'حسابات فعّلها',edit:'تعديل بيانات طلاب',pay:'دفعات',task:'تصحيح تسليمات',exg:'درجات امتحانات',sessions60:'حصص عدّلها',exams:'امتحانات عدّلها',bank:'أسئلة عدّلها',tables:'جداول عدّلها',plc:'تقييم مستوى',rp:'دفعات اشتراك',re:'تسجيل طلاب'};
+function byLabel(k){
+  const [t,a,b]=k.split(':'),nm=c=>(DB.users[c]||{}).n||c,f=(arr,id)=>(DB[arr]||[]).find(x=>x.id===id)||{};
+  return t==='new'?'أضاف الطالب '+nm(a):t==='act'?'فعّل حساب '+nm(a):t==='edit'?'عدّل بيانات '+nm(a):t==='pay'?'سجّل دفعة '+nm(a)+' ('+b+')':t==='task'?'صحّح تسليم '+nm(a):t==='exg'?'رصد درجات امتحان '+(f('exams',a).t||''):t==='sessions60'?'عدّل الحصة '+a:t==='exams'?'عدّل امتحان '+(f('exams',a).t||''):t==='bank'?'عدّل سؤال: '+String(f('bank',a).q||'').slice(0,30):t==='tables'?'عدّل جدول '+(f('tables',a).name||''):k;
+}
+function aTeam(){
+  const D=864e5,now=Date.now(),all=Object.entries(DB.by||{}).map(([k,v])=>Object.assign({k,lbl:byLabel(k)},v));
+  plcList().forEach(r=>{if(r.ev&&r.ev.by)all.push(Object.assign({k:'plc:'+r.code,lbl:'قيّم اختبار مستوى '+r.code},r.ev.by))});
+  regList().forEach(r=>{if(r.pay&&r.pay.by)all.push(Object.assign({k:'rp:'+r.k,lbl:'سجّل دفع '+(r.n||'')},r.pay.by));if(r.by)all.push(Object.assign({k:'re:'+r.k,lbl:'سجّل '+(r.n||'')+' كطالب'},r.by))});
+  const people=[{k:S.me&&S.me.u,n:'المالك (أنت)',rl:'owner'}].concat(Object.entries(S.staff||{}).map(([k,v])=>Object.assign({k},v)));
+  const card=x=>{
+    const my=all.filter(i=>i.u===x.k).sort((a,b)=>(b.at||0)-(a.at||0)),c7=my.filter(i=>now-i.at<7*D).length,c30=my.filter(i=>now-i.at<30*D),cats={};
+    c30.forEach(i=>{const c=CATL[i.k.split(':')[0]]||'أخرى';cats[c]=(cats[c]||0)+1});
+    return `<div class="card"><div class="row"><b>${esc(x.n)}</b><span class="tag">${x.rl==='owner'?'مالك':RLN[x.rl]||''}</span>${x.active===false?'<span class="tag bad">موقوف</span>':''}</div>
+    <p class="muted" style="margin:.3rem 0">آخر دخول: ${x.last?new Date(x.last).toLocaleString('ar-EG'):'-'} · شغل آخر 7 أيام: <b>${c7}</b> · آخر 30 يوم: <b>${c30.length}</b></p>
+    <p style="margin:.3rem 0">${Object.entries(cats).map(([c,n])=>`<span class="tag">${c}: ${n}</span>`).join(' ')||'<span class="muted">لا يوجد شغل مسجّل في آخر 30 يوم.</span>'}</p>
+    ${my.length?`<details><summary>آخر ${Math.min(my.length,15)} شغلة</summary>${my.slice(0,15).map(i=>`<div class="muted" style="margin:.2rem 0">• ${esc(i.lbl)} — ${new Date(i.at).toLocaleString('ar-EG')}</div>`).join('')}</details>`:''}</div>`};
+  return `<p class="muted">الشغل بيتسجّل باسم آخر شخص عدّل كل عنصر. التقييمات والدفعات وإضافة الطلاب وتفعيل الحسابات وتصحيح التسليمات ودرجات الامتحانات وتعديل الحصص والجداول والامتحانات والأسئلة. لو اتحذف عنصر مبيظهرش هنا.</p>${people.map(card).join('')}`;
+}
+// deterrent: block devtools shortcuts & right-click for everyone except the owner
+document.addEventListener('keydown',e=>{if(S.rl==='owner')return;const k=(e.key||'').toLowerCase();if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&['i','j','c'].includes(k))||(e.ctrlKey&&k==='u')||(e.metaKey&&e.altKey&&['i','j','u'].includes(k))){e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('contextmenu',e=>{if(S.rl==='owner'||/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))return;e.preventDefault()});
 function addStu(){
   const code=$$v('nid').trim(),n=$$v('nn').trim(),grp=$$v('ngrp').trim();
   if(!/^[A-Za-z0-9\-_]{3,20}$/.test(code)||!n){S.aerr='اكتب كودًا صحيحًا (3–20 حرف/رقم)، واسم الطالب.';return render()}
   const exists=Object.entries(DB.users).some(([k,u])=>k.toLowerCase()===code.toLowerCase()||String(u.code||'').toLowerCase()===code.toLowerCase());
   if(exists){S.aerr='كود الطالب مستخدم بالفعل.';return render()}
-  DB.users[code]={code,n,g:S.stuGrade,grp,archived:false,levelHistory:[]};
+  DB.users[code]={code,n,g:S.stuGrade,grp,archived:false,levelHistory:[]};stampBy('new:'+code);
   S.aerr='';S.sel=code;rs();
 }
 function saveStu(id){
-  const u=DB.users[id];if(!u)return;
+  const u=DB.users[id];if(!u)return;stampBy('edit:'+id);
   const n=$$v('en').trim(),g=$$v('eg'),grp=$$v('egrp').trim();
   if(n)u.n=n;
   u.grp=grp;u.g=g;S.stuGrade=g;rs();
@@ -1753,7 +1786,7 @@ function setPay(k,f,val){
   e.pay=e.pay||{};
   const r={due:cur.due,paid:cur.paid,d:cur.d||0};r[f]=n;if(f==='paid')r.d=n?Date.now():0;
   if(f==='due')DB.users[k].fee=n;
-  e.pay[SH.month]=r;save();refreshRow(k);
+  e.pay[SH.month]=r;stampBy('pay:'+k+':'+SH.month);save();refreshRow(k);
 }
 function applyFee(){
   const n=+$$v('fee_all');if(!(n>0))return;
@@ -1822,7 +1855,7 @@ function saveGrades(id){
   if(bad){alert('توجد درجة أكبر من النهاية العظمى أو غير صحيحة.');return}
   const got={};inputs.forEach(i=>{got[i.dataset.sc]=got[i.dataset.sc]||{};if(i.value!=='')got[i.dataset.sc][i.dataset.sk]=+i.value});
   Object.entries(got).forEach(([k,s])=>{const e=ev(k);e.ex=e.ex||{};if(Object.keys(s).length)e.ex[id]={t:x.t,d:x.d,type:x.type,unit:x.unit,m:x.m,s};else delete e.ex[id]});
-  reAvg(x);rs();alert('تم حفظ الدرجات.');
+  reAvg(x);stampBy('exg:'+id);rs();alert('تم حفظ الدرجات.');
 }
 function delExam(id){Object.keys(DB.ev).forEach(k=>{if(DB.ev[k].ex)delete DB.ev[k].ex[id]});DB.exams=DB.exams.filter(x=>x.id!==id);EX.open='';rs()}
 function aExams(){
@@ -2050,7 +2083,7 @@ function gradeTask(code,key,i){
   const e=ev(code);e.tasks=e.tasks||{};
   const m={d:Date.now(),fb:$$v('tfb'+i).trim()},w=num('tw'),s=num('ts');
   if(w!=null)m.w=w;if(s!=null)m.s=s;
-  e.tasks[key]=m;rs();
+  e.tasks[key]=m;stampBy('task:'+code+':'+key);rs();
 }
 function allowRedo(code,key){const e=ev(code);e.redo=e.redo||{};e.redo[key]=Date.now();if(e.tasks)delete e.tasks[key];rs()}
 function aSubs(){
@@ -2531,7 +2564,7 @@ const L2G_FIREBASE_CONFIG = {
       const t=await ref('rev').transaction(cur=>cur===null||cur===rev?rev+1:undefined);
       if(!t.committed)return clash();
       rev=t.snapshot.val();
-      const up={content:JSON.stringify(contentOf()),admin:JSON.stringify({users:noPw(DB.users),ev:DB.ev,exams:DB.exams||[],bank:DB.bank||[],ptables:(DB.tables||[]).filter(t=>t.vis==='t')})};
+      const up={content:JSON.stringify(contentOf()),admin:JSON.stringify({users:noPw(DB.users),ev:DB.ev,exams:DB.exams||[],bank:DB.bank||[],by:DB.by||{},ptables:(DB.tables||[]).filter(t=>t.vis==='t')})};
       Object.entries(DB.users).forEach(([code,u])=>{
         if(!u.uid)return;
         const e=ev(code);
@@ -2560,7 +2593,7 @@ const L2G_FIREBASE_CONFIG = {
       // keep a copy of this device's data before replacing it with the cloud copy
       try{localStorage.setItem('l2g:backup-before-cloud',JSON.stringify(DB))}catch(e){}
       applyContent(c);
-      if(a){DB.users=a.users||{};DB.ev=a.ev||{};DB.exams=a.exams||[];DB.bank=a.bank||[];DB.tables=(DB.tables||[]).filter(t=>t.vis!=='t').concat(a.ptables||[]);localSave()}
+      if(a){DB.users=a.users||{};DB.ev=a.ev||{};DB.exams=a.exams||[];DB.bank=a.bank||[];DB.by=a.by||{};DB.tables=(DB.tables||[]).filter(t=>t.vis!=='t').concat(a.ptables||[]);localSave()}
       for(const [code,u] of Object.entries(DB.users)){
         if(!u.uid)continue;
         const p=await read('progress/'+u.uid);
@@ -2606,14 +2639,14 @@ const L2G_FIREBASE_CONFIG = {
     try{
       if(user){
         const rv=(await db.ref('learn2go/admins/'+uid).once('value')).val(),isAdmin=rv===true||rv==='admin'||rv==='teacher';
-        if(isAdmin){S.rl=rv===true?'owner':rv;if(rv==='teacher'){try{const m=(await db.ref('learn2go/staff/'+uid).once('value')).val();S.scope=(m&&m.scope)||null}catch(e){}}}
+        if(isAdmin){S.rl=rv===true?'owner':rv;S.me={u:uid,n:rv===true?'المالك':'مستخدم'};try{const m=(await db.ref('learn2go/staff/'+uid).once('value')).val();if(m){S.me.n=m.n||S.me.n;if(rv==='teacher')S.scope=m.scope||null}if(rv!==true)db.ref('learn2go/staff/'+uid+'/last').set(Date.now())}catch(e){}}
         if(!isAdmin&&asTeacher){
           asTeacher=false;
           S.aerr='كلمة السر صحيحة، لكن الحساب غير مسجل كمدرس. المطلوب في قاعدة البيانات: <span dir="ltr">learn2go/admins/'+esc(uid)+'</span> وقيمتها true';
           await auth.signOut();return;
         }
         asTeacher=false;role=isAdmin?'teacher':'student';
-        if(isAdmin){S.t=true;await loadTeacher()}else await loadStudent();
+        if(isAdmin){S.t=true;await loadTeacher();snapInit()}else await loadStudent();
       }
       if(role!=='teacher'){
         const r=ref('content');
@@ -2687,7 +2720,7 @@ const L2G_FIREBASE_CONFIG = {
         }
         if(!r)throw new Error('الحساب '+mail(code)+' موجود في Firebase بكلمة سر غير معروفة. احذفه من Firebase Console ← Authentication ← Users ثم اضغط تفعيل تاني.');
       }
-      u.uid=r.user.uid;delete u.p;u.mustChange=true;u.mcAt=Date.now();S.tmpPw=S.tmpPw||{};S.tmpPw[code]=pw;await app2.auth().signOut();S.aerr='';rs();
+      u.uid=r.user.uid;delete u.p;stampBy('act:'+code);u.mustChange=true;u.mcAt=Date.now();S.tmpPw=S.tmpPw||{};S.tmpPw[code]=pw;await app2.auth().signOut();S.aerr='';rs();
     }catch(e){S.aerr='تعذر تفعيل الحساب: '+(e.code||e.message);render()}
   };
   window.dropStu=id=>{if(role==='teacher'&&ready)ref('students/'+id).remove().catch(fail)};
