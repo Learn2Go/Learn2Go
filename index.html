@@ -187,6 +187,59 @@ body[data-skin="glass"] .hero .btn.pri{background:#fff;color:#3730a3;border-colo
 body[data-skin="glass"] .feat span{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(99,102,241,.14));box-shadow:0 12px 22px rgba(79,70,229,.2),0 1px 0 #fff inset;font-size:1.7rem}
 @keyframes g-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 @media print{body[data-skin="glass"]::before{display:none}}
+
+/* ===== work skin (staff panels): same identity, flat and fast ===== */
+body[data-skin="work"]{--ink:#1b1f3b;--mute:#5d6485;--paper:#f3f5fc;--card:#fff;--card2:#f7f8fe;--inp:#fff;--hdr:#fff;--bd:rgba(79,70,229,.16);--sh:rgba(40,50,120,.1);--ind:#4f46e5;--acc:#4f46e5;--teal:#0d9488;--ok:#0f766e;--bad:#e11d48;--rule:transparent;background:none;background-color:var(--paper);color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body[data-skin="work"]{--ink:#eef0ff;--mute:#a9b0d6;--paper:#0b1026;--card:#1a1f4d;--card2:#151a42;--inp:#0e1330;--hdr:#10153a;--bd:rgba(165,170,255,.2);--sh:rgba(0,0,0,.4);--ind:#8b93ff;--acc:#7c83ff}}
+:root[data-theme="dark"] body[data-skin="work"]{--ink:#eef0ff;--mute:#a9b0d6;--paper:#0b1026;--card:#1a1f4d;--card2:#151a42;--inp:#0e1330;--hdr:#10153a;--bd:rgba(165,170,255,.2);--sh:rgba(0,0,0,.4);--ind:#8b93ff;--acc:#7c83ff}
+body[data-skin="work"] header{background:var(--hdr);color:var(--ink);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:30;box-shadow:0 8px 26px var(--sh)}
+body[data-skin="work"] header .muted{color:var(--mute)}
+body[data-skin="work"] header .btn{background:var(--card);color:var(--ink);border:1px solid var(--bd)}
+body[data-skin="work"] header .btn.pri,body[data-skin="work"] header .btn.alt{background:linear-gradient(180deg,#6f7bff,#4f46e5);color:#fff;border-color:transparent}
+body[data-skin="work"] .brand img{border:1px solid var(--bd);box-shadow:0 6px 14px var(--sh)}
+body[data-skin="work"] .card{background:var(--card);border:1px solid rgba(255,255,255,.6);border-radius:22px;box-shadow:0 1px 0 rgba(255,255,255,.65) inset,0 14px 34px var(--sh),0 2px 8px rgba(40,50,120,.06);}
+:root:not([data-theme="light"]) body[data-skin="work"] .card{border-color:rgba(255,255,255,.1)}
+body[data-skin="work"] .card .card{background:var(--card2);box-shadow:0 6px 16px var(--sh)}
+body[data-skin="work"] .btn{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 5px 12px var(--sh);transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+body[data-skin="work"] .btn:hover{transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 9px 18px var(--sh)}
+body[data-skin="work"] .btn:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 1px 3px var(--sh)}
+body[data-skin="work"] .btn.pri{background:linear-gradient(180deg,#6f7bff,#4f46e5);color:#fff;border-color:transparent;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 10px 20px rgba(79,70,229,.32),0 2px 0 #3730a3}
+body[data-skin="work"] .btn.ok{background:linear-gradient(180deg,#34d8c4,#0d9488);color:#04302b;border-color:transparent;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 10px 20px rgba(13,148,136,.3),0 2px 0 #0a6f66}
+body[data-skin="work"] .btn.alt{background:linear-gradient(180deg,#fde08c,#e6b34c);color:#3b2a05;border-color:transparent;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 10px 20px rgba(230,179,76,.3),0 2px 0 #b98a2c}
+body[data-skin="work"] .btn.bad{background:linear-gradient(180deg,#fb7185,#e11d48);color:#fff;border-color:transparent}
+body[data-skin="work"] .btn.big{border-radius:18px}
+body[data-skin="work"] .chip{border:1px solid var(--bd);border-radius:999px;background:var(--card);color:var(--ink)}
+body[data-skin="work"] .chip.on{background:linear-gradient(180deg,#6f7bff,#4f46e5);color:#fff;border-color:transparent}
+body[data-skin="work"] .tag{border:1px solid var(--bd);border-radius:999px;background:rgba(79,70,229,.1);color:var(--ink)}
+body[data-skin="work"] .tag.ok,body[data-skin="work"] .tag.done{background:rgba(13,148,136,.16)}
+body[data-skin="work"] .tag.imp,body[data-skin="work"] .tag.bad{background:rgba(225,29,72,.14)}
+body[data-skin="work"] input,body[data-skin="work"] textarea,body[data-skin="work"] select{border:1px solid var(--bd);border-radius:12px;background:var(--inp);color:var(--ink);box-shadow:0 1px 2px rgba(40,50,120,.05) inset;transition:box-shadow .15s ease,border-color .15s ease}
+body[data-skin="work"] input:focus,body[data-skin="work"] textarea:focus,body[data-skin="work"] select:focus{border-color:#6f7bff;box-shadow:0 0 0 4px rgba(99,102,241,.2)}
+body[data-skin="work"] input[type=radio],body[data-skin="work"] input[type=checkbox]{accent-color:#4f46e5}
+body[data-skin="work"] .opt{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 4px 10px var(--sh);transition:transform .15s ease,box-shadow .15s ease}
+body[data-skin="work"] .opt:hover{transform:translateY(-1px)}
+body[data-skin="work"] .opt.right{background:linear-gradient(180deg,#5eead4,#2dd4bf);color:#04302b;border-color:transparent}
+body[data-skin="work"] .opt.wrong{background:linear-gradient(180deg,#fda4af,#fb7185);color:#4c0519;border-color:transparent}
+body[data-skin="work"] .meter{border:0;height:12px;border-radius:99px;background:rgba(79,70,229,.13)}
+body[data-skin="work"] .meter i{border-radius:99px;background:linear-gradient(90deg,#6f7bff,#2dd4bf)}
+body[data-skin="work"] .meter i.low{background:linear-gradient(90deg,#fb7185,#f59e0b)}
+body[data-skin="work"] .note{border:1px dashed var(--bd);border-radius:14px;background:var(--card2)}
+body[data-skin="work"] .tt th{background:linear-gradient(180deg,#6f7bff,#4f46e5);color:#fff}
+body[data-skin="work"] .tt td{border-top:1px solid var(--bd)}
+body[data-skin="work"] .pop{}
+body[data-skin="work"] h2{font-weight:800;letter-spacing:-.2px}
+
+/* ===== uniform quiz options ===== */
+input[type=radio],input[type=checkbox]{width:20px;height:20px;margin:0;padding:0;flex:none;accent-color:#4f46e5;box-shadow:none}
+.xq{margin:1rem 0;padding:.9rem;border:1px solid var(--bd);border-radius:18px;background:var(--card2,rgba(255,255,255,.4));text-align:left}
+.xq>b{display:block;margin-bottom:.5rem;font-family:'Poppins',Cairo,sans-serif;font-size:1.05rem;line-height:1.5}
+.xopts{display:grid;gap:.5rem;grid-template-columns:1fr}
+@media (min-width:600px){.xopts{grid-template-columns:1fr 1fr}}
+.xopt{display:flex;align-items:center;gap:.7rem;min-height:54px;padding:.6rem .9rem;border:1.5px solid var(--bd);border-radius:14px;background:var(--card);cursor:pointer;font-family:'Poppins',Cairo,sans-serif;font-size:1rem;font-weight:600;transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
+.xopt:hover{border-color:var(--ind)}
+.xopt span{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left}
+.xopt:has(input:checked){border-color:var(--ind);background:rgba(79,70,229,.1);box-shadow:0 0 0 3px rgba(99,102,241,.18)}
+body[data-skin] input[type=radio],body[data-skin] input[type=checkbox]{border:0;background:none;box-shadow:none;border-radius:0;appearance:auto;-webkit-appearance:auto}
 </style>
 </head>
 <body data-skin="glass">
@@ -1417,7 +1470,7 @@ function exam(){
   if(S.xdone)return `<div class="card" style="max-width:560px;margin:2rem auto;text-align:center"><h2 style="margin-top:0">✅ تم تسليم الاختبار</h2><p>كود اختبارك: <b class="en" style="font-size:1.6rem">${c}</b></p><p>لو لسه ما بعتّش تسجيل التحدث، كمّل من هنا:</p>${spk}<div style="text-align:start">${how}</div><p class="muted">هنراجع إجاباتك ونبعتلك مستواك على واتساب.</p></div>`;
   const answered=S.xa.filter(v=>v>=0).length;let body='';
   if(cur==='intro')body=`<p>الاختبار بياخد حوالي 15 دقيقة ومقسّم لأقسام. كود اختبارك: <b class="en">${c}</b> (احتفظ بيه).</p><div class="row" style="gap:.5rem"><input value="${esc(S.xn)}" placeholder="الاسم (اختياري)" oninput="S.xn=this.value"><input dir="ltr" value="${esc(S.xp)}" placeholder="رقم واتساب (اختياري)" oninput="S.xp=this.value"></div>`;
-  else if(PQ_SK.includes(cur)){const it=Q.map((q,i)=>[q,i]).filter(([q])=>(q.sk||'قواعد')===cur);body=`<h3>${cur}</h3>`+it.map(([q,i],n)=>`<div style="margin:.8rem 0"><b class="en" dir="ltr">${n+1}. ${esc(q.q)}</b>${q.o.map((o,j)=>String(o).trim()?`<label class="en" dir="ltr" style="display:flex;gap:.4rem;margin:.3rem 0;padding:.4rem .6rem;border:2px solid var(--bd);border-radius:10px"><input type="radio" name="xq${i}" value="${j}" ${S.xa[i]===j?'checked':''} onchange="S.xa[${i}]=${j}">${esc(o)}</label>`:'').join('')}</div>`).join('')}
+  else if(PQ_SK.includes(cur)){const it=Q.map((q,i)=>[q,i]).filter(([q])=>(q.sk||'قواعد')===cur);body=`<h3>${cur}</h3>`+it.map(([q,i],n)=>`<div class="xq" dir="ltr"><b>${n+1}. ${esc(q.q)}</b><div class="xopts">${q.o.map((o,j)=>String(o).trim()?`<label class="xopt"><input type="radio" name="xq${i}" value="${j}" ${S.xa[i]===j?'checked':''} onchange="S.xa[${i}]=${j}"><span>${esc(o)}</span></label>`:'').join('')}</div></div>`).join('')}
   else if(cur==='wr')body=`<h3>الكتابة</h3><p class="en" dir="ltr">${esc(pq().wr)}</p><textarea rows="7" dir="ltr" style="width:100%" oninput="S.xw=this.value">${esc(S.xw)}</textarea>`;
   else if(cur==='sp')body=`<h3>التحدث</h3><ol class="en" dir="ltr">${pq().sp.map(q=>`<li>${esc(q)}</li>`).join('')}</ol>${how}<div style="margin:.5rem 0">${spk}</div>`;
   else{const miss=Q.map((q,i)=>S.xa[i]>=0?null:i+1).filter(Boolean);body=`<h3>المراجعة والتسليم</h3><p>جاوبت <b>${answered}</b> من ${Q.length} سؤال.${miss.length?' الأسئلة الناقصة: '+miss.join('، '):''}</p><p>تاسك الكتابة: ${(S.xw||'').trim()?'✓ مكتوب':'✗ لسه فاضي'}</p><p class="muted">بياناتك (الاسم والرقم لو كتبتهم) بتُستخدم للتواصل بخصوص النتيجة فقط.</p><p style="color:var(--bad)">${S.xerr||''}</p><button class="btn pri" style="width:100%" onclick="submitExam()">تسليم الاختبار</button>`}
@@ -1554,7 +1607,7 @@ function ptsCard(){
 }
 
 // ================= today screen, search, live sessions =================
-const APP_VER='2026.12-u7';
+const APP_VER='2026.12-u8';
 const liveFor=u=>(DB.live||[]).filter(l=>l.at>Date.now()-3*36e5&&(!l.g||l.g===u.g)&&(!l.grp||l.grp===u.grp)).map(l=>({id:l.id,t:l.t,at:l.at,l1:l.l1,l2:l.l2}));
 const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function aToday(){
@@ -1730,7 +1783,7 @@ function freeItem(it){
   else if(it.type==='pdf'&&ok(it.url))body=`<a class="btn pri" target="_blank" rel="noopener" href="${esc(it.url)}">📄 افتح الملف</a>`;
   else if(it.type==='video'&&ok(it.url))body=ytId(it.url)?`<div style="position:relative;padding-top:56.25%"><iframe src="https://www.youtube.com/embed/${ytId(it.url)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:`<a class="btn pri" target="_blank" rel="noopener" href="${esc(it.url)}">🎬 شاهد الفيديو</a>`;
   else if(it.type==='html'&&ok(it.url)){let same=false;try{same=new URL(it.url).origin===location.origin}catch(e){}body=`<iframe src="${esc(it.url)}" sandbox="allow-scripts allow-forms allow-popups allow-modals${same?'':' allow-same-origin'}" style="width:100%;height:70vh;border:2px solid var(--bd);border-radius:12px" loading="lazy"></iframe>`}
-  else if(it.type==='quiz'){const Q=parseQuiz(it.quiz),res=S.fres;body=Q.map((q,i)=>`<div style="margin:.6rem 0"><b class="en" dir="ltr">${i+1}. ${esc(q.q)}</b><br>${q.o.map((o,j)=>`<label class="en" dir="ltr" style="display:inline-flex;gap:.3rem;margin:.2rem .8rem .2rem 0"><input type="radio" name="fq${i}" value="${j}" ${res&&res.a[i]===j?'checked':''}>${esc(o)}</label>`).join('')}${res?`<div class="muted">${res.a[i]===q.c?'✓ صحيحة':'✗ الصحيحة: '+esc(q.o[q.c])}${q.ex?' — '+esc(q.ex):''}</div>`:''}</div>`).join('')+(res?`<p><b>نتيجتك: ${res.s}/${Q.length}</b></p>`:`<button class="btn pri" onclick="freeCheck()">صحّح</button>`)}
+  else if(it.type==='quiz'){const Q=parseQuiz(it.quiz),res=S.fres;body=Q.map((q,i)=>`<div class="xq" dir="ltr"><b>${i+1}. ${esc(q.q)}</b><div class="xopts">${q.o.map((o,j)=>`<label class="xopt"><input type="radio" name="fq${i}" value="${j}" ${res&&res.a[i]===j?'checked':''}><span>${esc(o)}</span></label>`).join('')}</div>${res?`<div class="muted" dir="auto" style="margin-top:.4rem">${res.a[i]===q.c?'✓ صحيحة':'✗ الصحيحة: '+esc(q.o[q.c])}${q.ex?' — '+esc(q.ex):''}</div>`:''}</div>`).join('')+(res?`<p><b>نتيجتك: ${res.s}/${Q.length}</b></p>`:`<button class="btn pri" onclick="freeCheck()">صحّح</button>`)}
   return `<div class="card" style="max-width:760px;margin:1.2rem auto"><button class="chip" onclick="S.fi=null;render()">← رجوع</button><h2>${esc(it.t)}</h2>${it.desc?`<p class="muted">${esc(it.desc)}</p>`:''}${body}
   <div class="note" style="margin-top:1rem"><b>عجبك المحتوى؟</b><div class="row" style="gap:.5rem;flex-wrap:wrap;justify-content:flex-start;margin-top:.4rem"><button class="btn pri" onclick="S.sdone=false;S.serr='';go('signup')">✍️ سجّل معانا</button><button class="btn" onclick="S.xdone=false;S.xcode=null;S.xerr='';go('exam')">🧪 اختبر مستواك</button></div></div></div>`;
 }
@@ -2106,7 +2159,7 @@ function render(){
   $('#tag').textContent=DB.settings.tag||'';
   nav();foot();
   if(S.v==='dash'&&!S.u)S.v='login';
-  document.body.dataset.skin=S.v==='admin'?'work':'glass';
+  document.body.dataset.skin=(S.v==='admin'&&S.t)?'work':'glass';
   if(S.chpw&&S.u){$('#app').innerHTML=chpwView();return}
   const V={home,board,stage,grade,login,dash,style,admin,hard,signup,place,exam,result,free};
   $('#app').innerHTML=(S.v==='admin'||S.v==='home'||S.v==='board'||(S.v==='grade'&&S.openSessNo&&S.u)||(S.v==='dash'&&DB.settings.showDashAnn)?'':banner())+V[S.v]();
