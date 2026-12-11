@@ -240,6 +240,8 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;margin:0;padding:0
 .xopt span{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left}
 .xopt:has(input:checked){border-color:var(--ind);background:rgba(79,70,229,.1);box-shadow:0 0 0 3px rgba(99,102,241,.18)}
 body[data-skin] input[type=radio],body[data-skin] input[type=checkbox]{border:0;background:none;box-shadow:none;border-radius:0;appearance:auto;-webkit-appearance:auto}
+
+.wcard.wx{cursor:pointer}.wcard .wmore{font-size:.85rem;margin-top:.3rem}.wcard .wdet{display:none;text-align:start;margin-top:.5rem;border-top:1px dashed var(--bd);padding-top:.5rem}.wcard.open{grid-column:1/-1}.wcard.open .wdet{display:block}.wcard.open .wmore{display:none}.wrow{margin:.4rem 0;line-height:1.7}.wex{margin:.3rem 0;padding:.4rem .6rem;border-radius:10px;background:var(--card2,rgba(0,0,0,.04))}
 </style>
 </head>
 <body data-skin="glass">
@@ -1607,7 +1609,7 @@ function ptsCard(){
 }
 
 // ================= today screen, search, live sessions =================
-const APP_VER='2026.12-u8';
+const APP_VER='2026.12-u9';
 const liveFor=u=>(DB.live||[]).filter(l=>l.at>Date.now()-3*36e5&&(!l.g||l.g===u.g)&&(!l.grp||l.grp===u.grp)).map(l=>({id:l.id,t:l.t,at:l.at,l1:l.l1,l2:l.l2}));
 const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function aToday(){
@@ -2081,8 +2083,9 @@ async function getMedia(id){
   if(d)MEDIA[id]=d;return d;
 }
 function hydrate(){document.querySelectorAll('img[data-mid]').forEach(async i=>{const id=i.dataset.mid;i.removeAttribute('data-mid');try{const d=await getMedia(id);if(d)i.src=d}catch(e){}})}
-async function playWord(id,w){try{const d=id&&await getMedia(id);if(d)return await new Audio(d).play()}catch(e){}say(w)}
-const playBtn=(v,label)=>`<button type="button" class="chip" data-m="${esc(v.auId||'')}" data-w="${esc(v.w)}" onclick="playWord(this.dataset.m,this.dataset.w)">${label||'🔊'}</button>`;
+const cleanW=w=>String(w||'').replace(/\s*\([^)]*\)/g,'').replace(/\s+/g,' ').trim();
+async function playWord(id,w){try{const d=id&&await getMedia(id);if(d)return await new Audio(d).play()}catch(e){}say(cleanW(w))}
+const playBtn=(v,label)=>`<button type="button" class="chip" data-m="${esc(v.auId||'')}" data-w="${esc(v.w)}" onclick="event.stopPropagation();playWord(this.dataset.m,this.dataset.w)">${label||'🔊'}</button>`;
 const picsOf=v=>Array.isArray(v.imgs)?v.imgs.filter(x=>x&&x.id):(v.imgId?[{id:v.imgId,cr:v.cr||''}]:[]);
 const picture=v=>{const L=picsOf(v);
   if(!L.length)return v.img?`<img class="word-pic" src="${esc(resolveWordImg(v.w,v.img))}" alt="${esc(v.w)}">`:'';
@@ -2093,8 +2096,12 @@ function drawPics(c){const L=cardPics(c);
   c.querySelector('.vp').innerHTML=L.length?L.map((x,i)=>`<span class="pthumb"><img class="word-pic" data-mid="${esc(x.id)}" alt=""><button type="button" class="pdel" title="حذف الصورة" onclick="delPic(this,${i})">✕</button></span>`).join('')+(L.length>=4?'':'<small class="muted" style="display:block">تقدر تضيف صورة كمان (لحد 4)</small>'):'<small class="muted">لا توجد صورة بعد</small>';
   hydrate()}
 function delPic(b,i){const c=b.closest('.vcard'),L=cardPics(c);L.splice(i,1);c.dataset.imgs=JSON.stringify(L);S.dirty=true;drawPics(c)}
+const exStr=ex=>(ex||[]).map(x=>x.e+' => '+(x.a||'')).join('\n');
+const parseEx=t=>String(t||'').split(/\n|;;/).map(x=>x.trim()).filter(Boolean).map(l=>{const k=l.indexOf('=>');return k<0?{e:l,a:''}:{e:l.slice(0,k).trim(),a:l.slice(k+2).trim()}}).filter(x=>x.e);
+const wHas=v=>!!(v.d||v.x||v.da||(v.ex&&v.ex.length)||v.syn||v.ant||v.fm);
+const wdet=v=>{const B=S.hide?'blur':'';return (v.d||v.x?`<div class="wrow" dir="ltr"><b>Definition:</b> ${esc(v.d||v.x)}</div>`:'')+(v.da?`<div class="wrow ${B}"><b>التعريف:</b> ${esc(v.da)}</div>`:'')+(v.ex&&v.ex.length?`<div class="wrow"><b>أمثلة / Examples</b>${v.ex.map(x=>`<div class="wex"><div dir="ltr" class="en">${esc(x.e)}</div>${x.a?`<div class="${B}">${esc(x.a)}</div>`:''}</div>`).join('')}</div>`:'')+(v.syn?`<div class="wrow" dir="ltr"><b>Synonyms:</b> ${esc(v.syn)}</div>`:'')+(v.ant?`<div class="wrow" dir="ltr"><b>Antonyms:</b> ${esc(v.ant)}</div>`:'')+(v.fm?`<div class="wrow" dir="ltr"><b>Forms:</b> ${esc(v.fm)}</div>`:'')};
 function vocabView(L){
-  return `<button class="chip" onclick="S.hide=!S.hide;render()">${S.hide?'إظهار الترجمة':'إخفاء الترجمة (اختبر نفسك)'}</button><div class="grid" style="margin-top:.6rem">${L.map(v=>`<div class="wcard">${picture(v)}<div dir="ltr">${playBtn(v)} <b class="en">${esc(v.w)}</b></div>${v.d||v.x?`<div dir="ltr">${esc(v.d||v.x)}</div>`:''}${v.a?`<div class="${S.hide?'blur':''}">${esc(v.a)}</div>`:''}</div>`).join('')}</div>`;
+  return `<button class="chip" onclick="S.hide=!S.hide;render()">${S.hide?'إظهار الترجمة':'إخفاء الترجمة (اختبر نفسك)'}</button><div class="grid" style="margin-top:.6rem">${L.map(v=>{const h=wHas(v);return `<div class="wcard${h?' wx':''}" ${h?'onclick="this.classList.toggle(\'open\')"':''}>${picture(v)}<div dir="ltr">${playBtn(v)} <b class="en">${esc(v.w)}</b></div>${v.a?`<div class="${S.hide?'blur':''}">${esc(v.a)}</div>`:''}${h?`<div class="wmore muted">اضغط للتفاصيل ▾</div><div class="wdet" onclick="event.stopPropagation()">${wdet(v)}</div>`:''}</div>`}).join('')}</div>`;
 }
 function vocabCard(v){
   v=v||{};
@@ -2103,12 +2110,18 @@ function vocabCard(v){
   <label>الكلمة (Word)<input class="vw" dir="ltr" value="${esc(v.w||'')}"></label>
   <label>English Definition<input class="vd" dir="ltr" value="${esc(v.d||v.x||'')}"></label>
   <label>الترجمة بالعربية (اختياري)<input class="va" value="${esc(v.a||'')}"></label>
+  <label>التعريف بالعربية<input class="vda" value="${esc(v.da||'')}"></label>
+  <label>أمثلة (كل مثال في سطر: English => العربية)<textarea class="vex" rows="3" dir="ltr">${esc(exStr(v.ex))}</textarea></label>
+  <label>مرادفات (Synonyms)<input class="vsy" dir="ltr" value="${esc(v.syn||'')}"></label>
+  <label>أضداد (Antonyms)<input class="van" dir="ltr" value="${esc(v.ant||'')}"></label>
+  <label>تصريفات الكلمة (مثل: past: ran · plural: men)<input class="vfm" dir="ltr" value="${esc(v.fm||'')}"></label>
   <label>صورة الكلمة (تقدر تضيف أكتر من صورة، وتحذف أي صورة بـ ✕)<input type="file" accept="image/*" onchange="pickImage(this)"></label>
   <div class="vp">${picsOf(v).length?picsOf(v).map((x,i)=>`<span class="pthumb"><img class="word-pic" data-mid="${esc(x.id)}" alt=""><button type="button" class="pdel" title="حذف الصورة" onclick="delPic(this,${i})">✕</button></span>`).join(''):(v.img?picture(v):'<small class="muted">لا توجد صورة بعد</small>')}</div>
   <label>ملف النطق (صوت قصير)<input type="file" accept="audio/*" onchange="pickAudio(this)"></label>
   <button type="button" class="chip" onclick="const c=this.closest('.vcard');playWord(c.dataset.au,c.querySelector('.vw').value)">▶️ تشغيل للتأكد</button> <button type="button" class="chip" onclick="findPics(this)">🔍 هات صورة</button><div class="pics"></div> <span class="muted vm">${v.auId?'يوجد ملف صوت':''}</span></div>`;
 }
-const vocabEditor=L=>`<h3>Vocabulary Builder — الكلمات</h3><div id="vlist">${(L.length?L:[{}]).map(vocabCard).join('')}</div><button type="button" class="btn alt" onclick="document.getElementById('vlist').insertAdjacentHTML('beforeend',vocabCard())">➕ إضافة كلمة جديدة</button>`;
+const vocabEditor=L=>`<h3>Vocabulary Builder — الكلمات</h3><div id="vlist">${(L.length?L:[{}]).map(vocabCard).join('')}</div><button type="button" class="btn alt" onclick="document.getElementById('vlist').insertAdjacentHTML('beforeend',vocabCard())">➕ إضافة كلمة جديدة</button>
+<details style="margin-top:.6rem"><summary>📥 إدخال دفعة واحدة بنص</summary><p class="muted" style="margin:.3rem 0">سطر لكل كلمة، والحقول مفصولة بـ | بالترتيب:<br><span dir="ltr" class="en">Word | الترجمة | English definition | التعريف العربي | example => مثال ;; example2 => مثال2 | synonyms | antonyms | forms</span><br>الحقول الفاضية بتتساب زي ما هي. لو الكلمة موجودة، بيتحدّث الموجود فيها بس.</p><textarea id="vbulk" rows="6" dir="ltr" style="width:100%"></textarea><button type="button" class="btn alt" onclick="vocabImport()">إضافة / تحديث الكلمات</button></details>`;
 async function attach(input,key,make){
   const card=input.closest('.vcard'),f=input.files[0],msg=card.querySelector('.vm');if(!f)return;
   msg.textContent='جارٍ الرفع…';card.dataset.busy=1;
@@ -2123,9 +2136,19 @@ const readURL=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(
 const makeImg=async f=>{const im=new Image();im.src=await readURL(f);await im.decode();const k=Math.min(1,360/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)};
 function pickImage(i){const inp=i;attach(i,'img',makeImg).then(()=>{try{inp.value=''}catch(e){}})}
 function pickAudio(i){attach(i,'au',async f=>{if(f.size>150*1024)throw new Error('الملف أكبر من 150KB. سجّل مقطعًا أقصر.');return readURL(f)})}
+
+function vocabImport(){
+  const t=document.getElementById('vbulk').value,L=t.split('\n').map(x=>x.trim()).filter(Boolean);let n=0;
+  L.forEach(l=>{const c=l.split('|').map(x=>x.trim()),w=c[0];if(!w)return;const v={w,a:c[1]||'',d:c[2]||'',da:c[3]||'',ex:parseEx(c[4]||''),syn:c[5]||'',ant:c[6]||'',fm:c[7]||''};
+    const card=findCard(w);
+    if(card){const set=(k,val)=>{if(val)card.querySelector(k).value=val};set('.va',v.a);set('.vd',v.d);set('.vda',v.da);set('.vsy',v.syn);set('.van',v.ant);set('.vfm',v.fm);if(v.ex.length)card.querySelector('.vex').value=exStr(v.ex)}
+    else document.getElementById('vlist').insertAdjacentHTML('beforeend',vocabCard(v));
+    n++});
+  document.getElementById('vbulk').value='';S.dirty=true;flash('تم تجهيز '+n+' كلمة. اضغط «حفظ» لحفظ الحصة.');
+}
 function readVocab(){
   return [...document.querySelectorAll('#vlist .vcard')].map(c=>{const q=s=>c.querySelector(s).value.trim(),old=JSON.parse(c.dataset.keep||'{}');
-    return Object.assign(old,{w:q('.vw'),d:q('.vd'),x:'',a:q('.va'),imgs:cardPics(c),imgId:(cardPics(c)[0]||{}).id||'',cr:(cardPics(c)[0]||{}).cr||'',auId:c.dataset.au||''})}).filter(v=>v.w);
+    return Object.assign(old,{w:q('.vw'),d:q('.vd'),x:'',a:q('.va'),da:q('.vda'),syn:q('.vsy'),ant:q('.van'),fm:q('.vfm'),ex:parseEx(q('.vex')),imgs:cardPics(c),imgId:(cardPics(c)[0]||{}).id||'',cr:(cardPics(c)[0]||{}).cr||'',auId:c.dataset.au||''})}).filter(v=>v.w);
 }
 /* activities inside the lesson (practice, not graded) */
 function pickOne(btn,ok){const box=btn.closest('.act');if(box.dataset.w!==undefined&&box.dataset.w!==''&&!box.dataset.done){if(ok||!box.dataset.bad){hardRec(box.dataset.w,ok)}if(ok)box.dataset.done='1';else box.dataset.bad='1'}box.querySelector('.fb').textContent=ok?'✓ صح':'✗ حاول تاني';box.querySelector('.fb').style.color=ok?'var(--ok)':'var(--bad)'}
