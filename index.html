@@ -276,7 +276,8 @@ body.sb::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none
 .bell{position:relative}.bell .bd{position:absolute;top:-6px;inset-inline-start:-6px}
 body.sbc .sb{width:76px}body.sbc .sb .t,body.sbc .sb .sbg,body.sbc .sb .sbn,body.sbc .sb .sbi .bd{display:none}body.sbc .sbtog{transform:rotate(180deg)}
 .sbm{display:none}.sbov{display:none}
-@media(max-width:860px){.shell{display:block}.sbm{display:inline-block}.sb{position:fixed;top:0;bottom:0;right:0;left:auto;width:min(86vw,300px);max-height:none;border-radius:26px 0 0 26px;z-index:1500;transform:translateX(105%);transition:transform .25s}body.sbo .sb{transform:none}body.sbo .sbov{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1400}body.sbc .sb{width:min(86vw,300px)}body.sbc .sb .t,body.sbc .sb .sbg,body.sbc .sb .sbn{display:revert}.sbtog{display:none}}
+@media(max-width:1000px){.shell{display:block}.shell>.sb{display:none}.sbm{display:inline-block}#sbd .sb{position:fixed;top:0;bottom:0;right:0;left:auto;width:min(86vw,300px);max-height:none;border-radius:26px 0 0 26px;z-index:2000;transform:translateX(105%);transition:transform .25s;background:color-mix(in srgb,var(--paper) 92%,transparent)}body.sbo #sbd .sb{transform:none}body.sbo #sbd .sbov{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1900}#sbd .sbtog{display:none}body.sbc #sbd .sb{width:min(86vw,300px)}body.sbc #sbd .sb .t,body.sbc #sbd .sb .sbg,body.sbc #sbd .sb .sbn{display:revert}}
+@media(min-width:1001px){#sbd{display:none}}
 body.sb .admt{display:none}
 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin:.6rem 0}
 .kpc{padding:1rem;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,.08));border:1px solid var(--bd);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -296,6 +297,7 @@ body.sb .admt{display:none}
 <main class="wrap" id="app"></main>
 <footer class="wrap muted" id="foot"></footer>
 <div id="pop"></div>
+<div id="sbd"></div>
 
 <script>
 // ================= utils =================
@@ -793,7 +795,7 @@ function sidebar(){
   const u=S.u&&DB.users[S.u],nm=S.t?(RL_N[S.rl||'owner']||'الفريق'):u.n,sub=S.t?'Learn 2 Go':(u.g==='gen'?'General English'+(u.lv?' · '+u.lv:''):((STAGES[String(u.g).split('-')[0]]||{}).e||'')),av=S.t?'L2':esc((u.n||'?').trim().charAt(0));
   const out=S.t?'tOut()':'logout()';
   return `<div class="sbov" onclick="sbClose()"></div><aside class="sb" aria-label="القائمة الرئيسية"><div class="sbh"><div class="sba">${av}</div><div class="sbn"><b>${esc(nm)}</b><div class="muted" style="font-size:.8rem" dir="ltr">${esc(sub)}</div></div><button class="sbtog" onclick="sbCollapse()" aria-label="طي القائمة">›</button></div>${sbItems().map(g=>`${g.g?`<div class="sbg">${g.g}</div>`:''}${g.it.map(x=>`<button class="sbi ${x.on?'on':''}" onclick="sbClose();${x.a}"><span class="i">${x.i}</span><span class="t">${esc(x.l)}</span>${x.b?`<span class="bd">${x.b}</span>`:''}</button>`).join('')}`).join('')}<div class="sbg"></div><button class="sbi" onclick="sbClose();${out}"><span class="i">🚪</span><span class="t">خروج</span></button></aside>`}
-function shell(h){const on=!!(S.u||S.t)&&!S.chpw&&S.v!=='login'&&!(S.openSessNo&&(S.v==='grade'||S.v==='genlv'));document.body.classList.toggle('sb',on);if(!on)return h;try{document.body.classList.toggle('sbc',localStorage.getItem('l2g:sbc')==='1')}catch(e){}return `<div class="shell">${sidebar()}<div class="main">${h}</div></div>`}
+function shell(h){const on=!!(S.u||S.t)&&!S.chpw&&S.v!=='login'&&!(S.openSessNo&&(S.v==='grade'||S.v==='genlv'));document.body.classList.toggle('sb',on);const _d=document.getElementById('sbd');if(!on){if(_d)_d.innerHTML='';return h}try{document.body.classList.toggle('sbc',localStorage.getItem('l2g:sbc')==='1')}catch(e){}const _sb=sidebar();if(_d)_d.innerHTML=_sb;return `<div class="shell">${_sb}<div class="main">${h}</div></div>`}
 function sbToggle(){document.body.classList.toggle('sbo')}
 function sbClose(){document.body.classList.remove('sbo')}
 function sbCollapse(){const c=document.body.classList.toggle('sbc');try{localStorage.setItem('l2g:sbc',c?'1':'0')}catch(e){}}
