@@ -290,6 +290,22 @@ body.dock .admt{display:none}
 .lg2{display:flex;gap:.5rem;align-items:center;margin:.35rem 0}.lg2 i{width:12px;height:12px;border-radius:4px;display:inline-block}.lg2 b{margin-inline-start:auto}
 .rp ul{padding-inline-start:1.1rem}
 @media print{#nav,header,footer,.sb,.sbov,.noprint,.sbm,.bell{display:none!important}.shell{display:block}}
+
+.dtop{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 1rem}.dtop>div:first-child{flex:1;min-width:200px}
+.dsr{flex:1;min-width:180px;max-width:340px;margin:0;border-radius:99px;padding:.55rem 1rem}
+.dgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(250px,1fr);gap:1rem;align-items:start}.dl{display:flex;flex-direction:column;gap:1rem}
+.dcard{padding:1.1rem;border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.6),rgba(255,255,255,.22));border:1px solid rgba(255,255,255,.6);box-shadow:0 14px 34px rgba(15,27,61,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+:root[data-theme="dark"] .dcard{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border-color:rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dcard{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border-color:rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.35)}}
+.dhd{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem}.dctl{display:flex;gap:.5rem;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:99px;padding:2px;background:rgba(127,127,127,.08)}.seg button{border:0;background:transparent;color:var(--ink);font:inherit;font-size:.85rem;padding:.25rem .75rem;border-radius:99px;cursor:pointer}.seg button.on{background:linear-gradient(135deg,#E3C375,#C9A24B);color:#0F1B3D;font-weight:700}
+.chart{width:100%;height:auto;display:block}.cline{stroke-dasharray:1;stroke-dashoffset:1;animation:dr1 1.4s ease forwards}.cfill{animation:fi 1.4s ease}@keyframes dr1{to{stroke-dashoffset:0}}@keyframes fi{from{opacity:0}}
+.dl .kp{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.dl2{font-size:.8rem;color:var(--mute)}.dl2.up{color:#1f9d5b;font-weight:700}.dl2.dn{color:#d0463b;font-weight:700}
+.need{display:flex;align-items:center;gap:.6rem;padding:.6rem 0;border-bottom:1px solid var(--bd)}.need:last-child{border:0}.ni{font-size:1.3rem}.nt{flex:1}
+.dbot{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-top:1rem}
+.bar{display:flex;align-items:center;gap:.6rem;margin:.6rem 0}.bn{width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt{flex:1;height:9px;border-radius:9px;background:var(--bd);overflow:hidden}.bt i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#C9A24B,#E3C375);animation:bw 1s ease}@keyframes bw{from{width:0!important}}
+@media(max-width:900px){.dgrid{grid-template-columns:1fr}}
+[dir="ltr"] #sbd .sb{right:auto;left:0;transform:translateX(-105%);border-radius:0 26px 26px 0}[dir="ltr"] body.sbo #sbd .sb{transform:none}[dir="ltr"] .sbi:hover{transform:translateX(2px)}
 </style>
 </head>
 <body data-skin="glass">
@@ -309,7 +325,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const H=3600000,rid=()=>Math.random().toString(36).slice(2,9);
-const fd=t=>t?new Date(t).toLocaleDateString('ar-EG'):'—';
+const fd=t=>t?new Date(t).toLocaleDateString(LCx()):'—';
 const fdt=t=>t?new Date(t).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}):'';
 const toIn=t=>t?new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
 const fromIn=v=>v?new Date(v).getTime():0;
@@ -466,8 +482,7 @@ function seed(){
     sessions60:build60(),
     settings:{tag:'Learn smart, learn to go.',tagAr:'تعلّم بذكاء',wa:'',link:'',accent:ACC[0],lb:0,showDashAnn:true},
     anns:[
-      {id:rid(),type:'new',text:'أهلًا بكم في Learn 2 Go! الحصص والاختبارات ومتابعة مستوى الطالب في مكان واحد.',url:'',from:0,to:0,pin:true,urgent:false,d:Date.now()},
-      {id:rid(),type:'note',text:'نظام الحصة 90 دقيقة: 15 دقيقة مراجعة وتسميع + 50 دقيقة شرح بأمثلة + 25 دقيقة تدريب وواجب.',url:'',from:0,to:0,pin:false,urgent:false,d:Date.now()-1000}
+      {id:rid(),type:'new',text:'أهلًا بكم في Learn 2 Go! الحصص والاختبارات ومتابعة مستوى الطالب في مكان واحد.',url:'',from:0,to:0,pin:true,urgent:false,d:Date.now()}
     ],
     users:{},
     ev:{}
@@ -537,7 +552,7 @@ function normalizeDB(raw){
   ['tag','tagAr','about'].forEach(k=>{if(db.settings[k])db.settings[k]=noAc(db.settings[k])});
   if(Array.isArray(raw.anns))raw.anns.forEach(a=>{if(a.text)a.text=noAc(a.text)});
   ['tag','tagAr','about'].forEach(k=>{const v=db.settings[k];if(v)db.settings[k]=v.replace(/\s*[—-]\s*bit by bit(\s*\([^)]*\))?/ig,'').replace(/bit by bit/ig,'step by step')});
-  db.anns=(Array.isArray(raw.anns)?raw.anns:base.anns).filter(a=>!/bit by bit/i.test(a.text||''));
+  db.anns=(Array.isArray(raw.anns)?raw.anns:base.anns).filter(a=>!/bit by bit/i.test(a.text||'')&&!/نظام الحصة 90 دقيقة/.test(a.text||''));
   ['hw','exams','bank'].forEach(k=>db[k]=Array.isArray(raw[k])?raw[k]:[]);
   delete db.pixKey;
   db.users=raw.users&&typeof raw.users==='object'?raw.users:base.users;
@@ -641,7 +656,7 @@ function nav(){
   $('#nav').innerHTML=`<button class="btn" onclick="go('home')">الرئيسية</button>
    <button class="btn" onclick="go('board')">الإعلانات</button>
    <button class="btn" onclick="S.qz=0;S.sc={V:0,A:0,K:0};go('style')">أسلوب التعلم</button>`+
-   (S.t?`<button class="btn alt" onclick="go('admin')">👩‍🏫 لوحة التحكم</button>`:S.u?`<button class="btn alt" onclick="go('dash')">لوحتي</button>`:'')+(S.t||S.u?`<button class="btn sbm" onclick="sbToggle()" aria-label="القائمة">☰</button>`:'')+(S.u?bellBtn():'');
+   (S.t?`<button class="btn alt" onclick="go('admin')">👩‍🏫 لوحة التحكم</button>`:S.u?`<button class="btn alt" onclick="go('dash')">لوحتي</button>`:'')+(S.t||S.u?`<button class="btn sbm" onclick="sbToggle()" aria-label="القائمة">☰</button>`:'')+(S.u?bellBtn():'')+`<button class="btn lang" data-noi18n onclick="setLang()" aria-label="Language">${LANG==='en'?'عربي':'EN'}</button>`;
 }
 function annCard(a){
   const t=TY[a.type]||TY.note;
@@ -781,6 +796,55 @@ function genLv(){const u=S.u&&DB.users[S.u];if(!u||u.g!=='gen')return home();
   if(S.openSessNo)return lessonPage();
   return `<p class="crumb"><a onclick="go('dash')">لوحتي</a> ‹ ${planName(k)}</p><h2>${planName(k)}</h2>${planView()}`}
 
+var LANG=(function(){try{return localStorage.getItem('l2g:lang')==='en'?'en':'ar'}catch(e){return 'ar'}})();function LCx(){return LANG==='en'?'en-GB':'ar-EG'}
+function applyDir(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='en'?'ltr':'rtl'}applyDir();
+
+/* ===== i18n (AR/EN) ===== */
+const AR_RE=/[\u0600-\u06FF]/;let EN={},ENR=[];
+function trEN(str){const t=str.trim();if(!t||!AR_RE.test(t))return null;let r=EN[t];if(r!=null)return str.replace(t,r);for(const x of ENR){const m=t.match(x[0]);if(m)return str.replace(t,x[1].apply(null,m.slice(1)))}(window.__miss=window.__miss||new Set()).add(t);return null}
+function i18nApply(root){root=root||document.body;const en=LANG==='en',w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)||(p.closest&&p.closest('[data-noi18n]')))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT}}),ns=[];
+  while(w.nextNode())ns.push(w.currentNode);
+  ns.forEach(n=>{const cur=n.nodeValue,o=(n.__ar!=null&&n.__en===cur)?n.__ar:cur;if(en){const r=trEN(o);if(r!=null&&r!==cur){n.__ar=o;n.__en=r;n.nodeValue=r}}else if(n.__ar!=null&&n.__en===cur){n.nodeValue=n.__ar;n.__ar=null}});
+  (root.querySelectorAll?root.querySelectorAll('[placeholder],[title],[aria-label]'):[]).forEach(el=>['placeholder','title','aria-label'].forEach(a=>{const v=el.getAttribute(a);if(v==null)return;const k='ar_'+a.replace('-','_'),ke='en_'+a.replace('-','_');if(en){const o=el.dataset[k]!=null&&el.dataset[ke]===v?el.dataset[k]:v,r=trEN(o);if(r!=null&&r!==v){el.dataset[k]=o;el.dataset[ke]=r;el.setAttribute(a,r)}}else if(el.dataset[k]!=null&&el.dataset[ke]===v){el.setAttribute(a,el.dataset[k]);delete el.dataset[k]}}))}
+Object.assign(EN,{"الرئيسية": "Home", "الإعلانات": "Announcements", "أسلوب التعلم": "Learning Style", "تعلّم الإنجليزية خطوة بخطوة، مع متابعة مستمرة لمستواك.": "Learn English step by step, with continuous follow-up on your level.", "🧪 اختبر مستواك": "🧪 Test your level", "أهلاً بك": "Welcome", "سجّل دخولك لتكمل إلى منطقتك": "Sign in to continue to your area", "دخول": "Sign in", "تسجيل جديد": "Sign up", "اسم المستخدم أو الإيميل": "Username or email", "كلمة السر": "Password", "تذكرني": "Remember me", "نسيت كلمة السر؟": "Forgot password?", "👁️ إظهار كلمة السر": "👁️ Show password", "🆕 جديد": "🆕 New", "لماذا Learn 2 Go؟": "Why Learn 2 Go?", "خطوة بخطوة": "Step by step", "دروس مقسمة لخطوات واضحة.": "Lessons broken into clear steps.", "تدريب فوري": "Instant practice", "أنشطة داخل الحصة بعد الشرح مباشرة.": "Activities right after the explanation inside each lesson.", "متابعة": "Follow-up", "مستواك ودرجاتك وملاحظات المدرس في مكان واحد.": "Your level, grades and teacher notes in one place.", "المسارات التعليمية": "Learning tracks", "🎓 التعليم الأكاديمي": "🎓 Academic Education", "المرحلة الإعدادية": "Middle School", "المرحلة الثانوية / البكالوريا": "Secondary / High School", "🌍 جنرال إنجلش": "🌍 General English", "مستويات CEFR من A1 إلى C1 حسب اختبار تحديد المستوى": "CEFR levels from A1 to C1 based on the placement test", "📝 آيلتس": "📝 IELTS", "ضمن جنرال إنجلش · يبدأ من مستوى B2": "Part of General English · starts from level B2", "تعلّم بذكاء": "Learn smart", "شدّادة الإضاءة: تبديل الوضع الليلي والعادي": "Light pull cord: switch night / day mode", "اسم الطالب بالكامل *": "Student's full name *", "السن": "Age", "الصف الدراسي *": "Grade *", "الصف الأول الإعدادي": "First Year Middle School", "الصف الثاني الإعدادي": "Second Year Middle School", "الصف الثالث الإعدادي": "Third Year Middle School", "الصف الأول الثانوي": "First Year Secondary", "الصف الثاني الثانوي": "Second Year Secondary", "الصف الثالث الثانوي": "Third Year Secondary", "جنرال إنجلش (General)": "General English", "رقم واتساب الطالب (اختياري)": "Student's WhatsApp number (optional)", "اسم ولي الأمر *": "Parent's name *", "رقم هاتف / واتساب ولي الأمر *": "Parent's phone / WhatsApp *", "الدولة *": "Country *", "المدينة / المنطقة": "City / Area", "أنسب وقت للتواصل": "Best time to contact", "صباحاً": "Morning", "ظهراً": "Noon", "مساءً": "Evening", "عرفت عنّا منين؟": "How did you hear about us?", "ملاحظات أو مستوى سابق في الإنجليزي": "Notes or previous English level", "بإرسال هذا النموذج توافق على استخدام بياناتك للتواصل بشأن التسجيل فقط.": "By submitting this form you agree to us using your data only to contact you about registration.", "إرسال طلب التسجيل": "Submit registration request", "مثال: 05xxxxxxxx": "Example: 05xxxxxxxx", "مثال: الإمارات": "Example: UAE", "← الرئيسية": "← Home", "مكتبة تعليمية مجانية: القسم الأكاديمي وGeneral English.": "A free learning library: Academic section and General English.", "📚 القسم الأكاديمي": "📚 Academic Section", "لا يوجد محتوى في هذا القسم بعد.": "There is no content in this section yet.", "🧪 اختبار تحديد المستوى": "🧪 Placement Test", "البداية · الخطوة 1 من 5": "Start · Step 1 of 5", "الاختبار بياخد حوالي 15 دقيقة ومقسّم لأقسام. كود اختبارك:": "The test takes about 15 minutes and is split into sections. Your test code:", "(احتفظ بيه).": "(keep it).", "التالي ←": "Next →", "الاسم (اختياري)": "Name (optional)", "رقم واتساب (اختياري)": "WhatsApp number (optional)", "‹ المرحلة الإعدادية": "‹ Middle School", "قريبًا": "Coming soon", "لوحة الإعلانات": "Announcements board", "كيف تحب أن تتعلم موضوعًا جديدًا؟": "How do you like to learn a new topic?", "أنظر إلى مخطط أو خريطة": "I look at a chart or map", "أستمع إلى شرح": "I listen to an explanation", "أقوم بتجربة": "I try it out myself", "👩‍🏫 لوحة التحكم": "👩‍🏫 Control panel", "المالك": "Owner", "التعليم": "Teaching", "لوحة المعلومات": "Dashboard", "الحصص والدروس": "Lessons", "الأسئلة والامتحانات": "Questions & exams", "متابعة الطلاب": "Student follow-up", "النقاط": "Points", "تقارير الطلاب": "Student reports", "الإدارة": "Administration", "الطلاب": "Students", "المجموعات": "Groups", "الحضور والاشتراكات": "Attendance & subscriptions", "التسجيلات": "Registrations", "الأنشطة والمحتوى": "Activities & content", "محرر اختبار المستوى": "Placement test editor", "مستوى: قيد المراجعة": "Level: under review", "مستوى: منجز": "Level: done", "الفصل المباشر": "Live classroom", "الفعاليات": "Events", "الإعدادات و Backup": "Settings & Backup", "المستخدمين": "Users", "متابعة الفريق": "Team follow-up", "نهاية الترم": "End of term", "خروج": "Log out", "القائمة": "Menu", "القائمة الرئيسية": "Main menu", "طي القائمة": "Collapse menu", "لوحتي": "My dashboard", "حصصي": "My lessons", "تقاريري": "My reports", "الصفحة الرئيسية": "Home page", "كود الطالب:": "Student code:", "حضورك": "Your attendance", "الحضور": "Attendance", "7 أيام": "7 days", "30 يوم": "30 days", "90 يوم": "90 days", "نسبة الحضور": "Attendance rate", "⭐ رصيد النقاط": "⭐ Points balance", "📅 نقاط الشهر": "📅 Points this month", "🏅 المستوى": "🏅 Level", "👑 محترف": "👑 Pro", "الجاي ليك": "Up next", "افتح": "Open", "لا توجد حصص جديدة حاليًا": "No new sessions right now", "آخر اختباراتك": "Your latest tests", "لا توجد اختبارات بعد.": "No tests yet.", "⭐ نقاطي": "⭐ My points", "نقطة": "points", "وصلت لأعلى مستوى 🎉": "You've reached the top level 🎉", "هذا الأسبوع:": "This week:", "· هذا الشهر:": "· This month:", "· الترم:": "· Term:", "· عن الأسبوع الماضي:": "· Vs. last week:", "🔥 المواظب": "🔥 Consistent", "آخر النقاط": "Latest points", "📲 خلّي Learn 2 Go تطبيق على موبايلك": "📲 Make Learn 2 Go an app on your phone", "من قايمة المتصفح (⋮) اختار": "From the browser menu (⋮) choose", "«تثبيت التطبيق»": "\"Install app\"", "أو": "or", "«إضافة إلى الشاشة الرئيسية»": "\"Add to Home screen\"", "📚 حصص الترم الأول": "📚 Term 1 sessions", "📚 حصص الترم الثاني": "📚 Term 2 sessions", "📊 إحصائية درجاتي": "📊 My grades", "المتوسط العام": "Overall average", "الاختبارات": "Tests", "الكتابة": "Writing", "التحدث": "Speaking", "ستظهر درجاتك هنا بعد أول اختبار أو تاسك.": "Your grades will appear here after your first test or task.", "سجلي": "My record", "الواجبات المطلوبة": "Required homework", "لا توجد واجبات حالية.": "No homework at the moment.", "الحضور والغياب": "Attendance & absence", "حاضر": "Present", "مؤشر التطور الأكاديمي": "Academic progress indicator", "سيظهر هنا تقدمك بعد رصد أول امتحان.": "Your progress will appear here after your first exam is recorded.", "تقرير ولي الأمر": "Parent report", "📲 إرسال على واتساب": "📲 Send on WhatsApp", "ملاحظات المدرس": "Teacher notes", "لا توجد ملاحظات بعد.": "No notes yet.", "تقدمك": "Your progress", "🌱 جوانب للتطوير": "🌱 Areas to improve", "أنهِ أول اختبار لتظهر لك نقاط الضعف.": "Finish your first test to see your weak points.", "مهاراتك": "Your skills", "لا توجد بيانات بعد.": "No data yet.", "مستواي والدرجات والملاحظات": "My level, grades and notes", "مستواي": "My level", "لم يحدد المدرس مستواك بعد.": "Your teacher hasn't set your level yet.", "آخر تقييم": "Latest evaluation", "لا يوجد تقييم بعد.": "No evaluation yet.", "الدرجات الرقمية (تسميع / اختبارات / امتحانات)": "Numeric grades (recitation / tests / exams)", "لا توجد درجات مسجلة بعد.": "No grades recorded yet.", "الإشعارات": "Notifications", "🧾 تقاريري": "🧾 My reports", "كل تقرير يغطي الفترة من التقرير السابق إلى تاريخه.": "Each report covers the period from the previous report to its date.", "🖨️ طباعة": "🖨️ Print", "تعليق المدرس:": "Teacher's comment:", "‹ الصف الأول الإعدادي": "‹ First Year Middle School", "الترم الأول": "Term 1", "الترم الثاني": "Term 2", "المرحلة": "Stage", "الحصص": "Sessions", "العدد": "Count", "التنفيذ": "Done", "تعارف ومراجعة": "Introduction & review", "مراجعة نهائية شاملة": "Comprehensive final review", "احتياطي (إجازات وتعويض)": "Spare (holidays & make-ups)", "توزيع حصص الدروس داخل كل وحدة": "Distribution of lesson sessions within each unit", "الوحدة": "Unit", "المجموع": "Total", "أخضر": "Green", "كل حصص الدرس تمت": "All the lesson's sessions are done", "أصفر": "Yellow", "تمت بعض حصصه": "Some of its sessions are done", "كل محتوى الحصة والصور والـ PDF والواجب والاختبار داخل الحصة نفسها": "All of the session's content, images, PDFs, homework and test are inside the session itself", "لا توجد حصص ظاهرة حاليًا.": "No visible sessions at the moment.", "✕ إغلاق": "✕ Close", "🔔 الإشعارات": "🔔 Notifications", "جدّد قبل الانتهاء لتكمل بدون توقف.": "Renew before it ends to continue without interruption.", "🌍 General English · مستويات CEFR": "🌍 General English · CEFR levels", "مبتدئ": "Beginner", "مراجعة": "Review", "أساسي": "Elementary", "متوسط": "Intermediate", "فوق المتوسط": "Upper intermediate", "مستواك الحالي": "Your current level", "متقدم": "Advanced", "طلب التسجيل في آيلتس": "Request IELTS registration", "الإداري": "Admin", "لوحة تحكم المدرس": "Teacher control panel", "خروج المدرس": "Teacher log out", "🏠 اليوم": "🏠 Today", "الطلاب (حسب الصف)": "Students (by grade)", "👥 المجموعات": "👥 Groups", "🆕 التسجيلات": "🆕 Registrations", "＋ جديد": "＋ New", "حضور الطلاب": "Student attendance", "🗓️ حضور الفترة": "🗓️ Period attendance", "⭐ نقاط الفترة": "⭐ Period points", "👥 الطلاب النشطون": "👥 Active students", "📥 بانتظار التصحيح": "📥 Awaiting grading", "لا شيء": "Nothing", "محتاج منك النهارده": "Needs you today", "تابع": "Follow up", "توزيع الطلاب": "Student distribution", "أفضل الطلاب هذا الشهر": "Top students this month", "طلبات تسجيل جديدة": "New registration requests", "اشتراكات غير مسددة هذا الشهر": "Unpaid subscriptions this month", "طلاب بانتظار تفعيل الحساب": "Students awaiting account activation", "🔍 ابحث عن طالب…": "🔍 Search for a student…", "🔍 ابحث عن طالب (اسم / كود / رقم) ثم Enter": "🔍 Search for a student (name / code / number) then Enter", "المدرس": "Teacher", "📖 الحصص والدروس": "📖 Lessons", "📝 الأسئلة والامتحانات": "📝 Questions & exams", "📥 متابعة الطلاب": "📥 Student follow-up", "⭐ النقاط": "⭐ Points", "🧾 تقارير الطلاب": "🧾 Student reports", "كل شيء تمام ✅": "Everything is fine ✅", "تسليمات تنتظر التصحيح": "Submissions awaiting grading", "مجموعات": "Groups", "طلاب": "Students", "منسّق الأنشطة": "Activities coordinator", "🧪 محرر اختبار المستوى": "🧪 Placement test editor", "🧪 مستوى: قيد المراجعة": "🧪 Level: under review", "✅ مستوى: منجز": "✅ Level: done", "🔴 الفصل المباشر (Live Classroom)": "🔴 Live Classroom", "🎉 الفعاليات والمسابقات": "🎉 Events & competitions", "اختبارات مستوى قيد المراجعة": "Placement tests under review", "حصص مباشرة اليوم": "Live sessions today", "فعاليات قادمة": "Upcoming events", "عناصر منشورة في المكتبة": "Items published in the library", "⚠️ لم تأخذ نسخة احتياطية JSON منذ أكثر من أسبوع. افتح الإعدادات ← النسخ الاحتياطي.": "⚠️ You haven't taken a JSON backup for over a week. Open Settings → Backup.", "📚 الجزء التعليمي": "📚 Teaching", "🗂️ الجزء الإداري": "🗂️ Administration", "🌍 الأنشطة والمحتوى العام": "🌍 Activities & general content", "⚙️ المالك": "⚙️ Owner", "👥 المستخدمين": "👥 Users", "📊 متابعة الفريق": "📊 Team follow-up", "🔄 نهاية الترم": "🔄 End of term", "طلاب نشطين": "Active students", "موظفون ومدرسون": "Staff & teachers", "منذ آخر Backup": "Since last backup", "👤 إضافة طالب": "👤 Add student", "🧾 كتابة تقرير": "🧾 Write a report", "📢 إعلان جديد": "📢 New announcement", "📖 حصة جديدة": "📖 New session", "كل الصفوف": "All grades", "اختر الطالب…": "Choose a student…", "تعليقك للطالب": "Your comment for the student", "نشر التقرير للطالب": "Publish report to the student", "ملاحظاتك وتوجيهاتك": "Your notes and guidance", "أولى إعدادي": "1st Middle", "ثانية إعدادي": "2nd Middle", "ثالثة إعدادي": "3rd Middle", "أولى ثانوي": "1st Secondary", "ثانية ثانوي": "2nd Secondary", "ثالثة ثانوي": "3rd Secondary"});
+
+function T_(t){const r=trEN(t);return r==null?t:r}
+const attT=s=>s.replace(/حضر (\d+) من (\d+) حصة/,'attended $1 of $2 sessions').replace(/\(منها (\d+) تأخير\)/,'($1 late)').replace(/غاب (\d+)/,'absent $1').replace('لا يوجد تسجيل في الفترة','no records in this period').replace('لا يوجد تسجيل','no records');
+const RS={'اشتراكات جنرال تنتهي خلال 15 يوم أو انتهت':'General subscriptions ending within 15 days or expired','تسليمات تنتظر التصحيح':'submissions awaiting grading','طلبات تسجيل جديدة':'new registration requests','اختبارات مستوى قيد المراجعة':'placement tests under review','طلاب مستحق لهم تقرير':'students due a report'};
+ENR.push(
+[/^أهلًا (.+) 👋$/,n=>'Welcome, '+n+' 👋'],
+[/^(صباح|مساء) الخير، (.+) 👋$/,(a,r)=>(a==='صباح'?'Good morning, ':'Good evening, ')+T_(r)+' 👋'],
+[/^(\d+) تقرير جديد$/,n=>n+(n==1?' new report':' new reports')],
+[/^حضورك: (.+)$/,t=>'Attendance: '+attT(t).replace(/\((\d+)%\)/,'($1%)')],
+[/^حضر (\d+) من (\d+) حصة \((\d+)%\)$/,(a,b,c)=>`Attended ${a} of ${b} sessions (${c}%)`],
+[/^🗓️ الحضور: (.+)$/,t=>'🗓️ Attendance: '+attT(t)],
+[/^🔥 مواظبة: (\d+) حصص متتالية$/,n=>'🔥 Streak: '+n+' sessions in a row'],
+[/^أنجزت (\d+) من (\d+) اختبارات حصص$/,(a,b)=>`You completed ${a} of ${b} session tests`],
+[/^تقرير (\d{1,2}\/\d{1,2}\/\d{4})$/,d=>'Report '+d],
+[/^🧾 تقرير بتاريخ (.+)$/,d=>'🧾 Report dated '+d],
+[/^الفترة: (.+) ← (.+)$/,(a,b)=>`Period: ${a} → ${b}`],
+[/^⭐ نقاط الفترة: \+(\d+) · الرصيد(?: الحالي)?: (\d+)$/,(a,b)=>`⭐ Period points: +${a} · Current balance: ${b}`],
+[/^📝 الامتحانات: (.+)$/,t=>'📝 Exams: '+t],[/^🎯 الدرجات: (.+)$/,t=>'🎯 Grades: '+t],
+[/^تمت (\d+) حصة من (\d+)$/,(a,b)=>`${a} of ${b} sessions done`],
+[/^(\d+) حصة متكاملة$/,n=>n+' complete sessions'],
+[/^حصص ظاهرة: (\d+)$/,n=>'Visible sessions: '+n],
+[/^(\d+) حصة · (\d+) حصص أسبوعيًا · (\d+) دقيقة \((\d+) شغل \+ (\d+) بريك\) — دوس على أي صف أو رقم عشان تشوف الحصص\.$/,(a,b,c,d,e)=>`${a} sessions · ${b} per week · ${c} min (${d} work + ${e} break) — tap any row or number to see the sessions.`],
+[/^📅 جدول (.+) — (.+)$/,(t,g)=>'📅 '+T_(t)+' schedule — '+T_(g)],
+[/^حصص المنهج الكاملة — (.+) \((.+)\)$/,(g,t)=>`Full curriculum sessions — ${T_(g)} (${T_(t)})`],
+[/^⏳ اشتراكك ينتهي بعد (\d+) يوم\.$/,n=>`⏳ Your subscription ends in ${n} days.`],
+[/^اشتراكك ينتهي بعد (\d+) يوم$/,n=>`Your subscription ends in ${n} days`],
+[/^أنت مؤهل \(مستوى (.+)\)\. اطلب التسجيل وسنفعّله لك\.$/,l=>`You're eligible (level ${l}). Request registration and we'll activate it.`],
+[/^(\d+) أكاديمي · (\d+) جنرال$/,(a,b)=>`${a} academic · ${b} general`],
+[/^(\d+) (اشتراكات جنرال تنتهي خلال 15 يوم أو انتهت|تسليمات تنتظر التصحيح|طلبات تسجيل جديدة|اختبارات مستوى قيد المراجعة|طلاب مستحق لهم تقرير)$/,(n,k)=>n+' '+RS[k]],
+[/^مسودة تقرير (.+)$/,n=>'Draft report for '+n],
+[/^تُحسب البيانات منذ آخر تقرير \((.+)\)\.$/,d=>`Data is counted since the last report (${d}).`],
+[/^التقارير السابقة \((\d+)\)$/,n=>`Previous reports (${n})`],
+[/^الإصدار (.+)$/,v=>'Version '+v],
+[/^جنرال إنجلش — (.+)$/,l=>'General English — '+l],
+[/^(·|‹)\s*(.+)$/,(p,t)=>p+' '+T_(t)]
+);
+function setLang(){LANG=LANG==='en'?'ar':'en';try{localStorage.setItem('l2g:lang',LANG)}catch(e){}applyDir();render();i18nApply(document.body)}
+(function(){let q=0;new MutationObserver(()=>{if(LANG!=='en'||q)return;q=requestAnimationFrame(()=>{q=0;i18nApply(document.body)})}).observe(document.documentElement,{childList:true,subtree:true,characterData:true})})();
 /* ===== glass sidebar, dashboards, reports ===== */
 const SB_L={td_edu:'🏠 لوحة المعلومات',plan60:'📖 الحصص والدروس',qx:'📝 الأسئلة والامتحانات',follow:'📥 متابعة الطلاب',pts:'⭐ النقاط',rep:'🧾 تقارير الطلاب',td_adm:'🏠 لوحة المعلومات',stu:'👤 الطلاب',grps:'👥 المجموعات',cls:'🗓️ الحضور والاشتراكات',reg:'🆕 التسجيلات',anns:'📢 الإعلانات',td_act:'🏠 لوحة المعلومات',free:'💡 Open Library',pq:'🧪 محرر اختبار المستوى',pl:'🧪 مستوى: قيد المراجعة',pld:'✅ مستوى: منجز',live:'🔴 الفصل المباشر',events:'🎉 الفعاليات',td_own:'🏠 لوحة المعلومات',set:'⚙️ الإعدادات و Backup',usr:'👥 المستخدمين',team:'📊 متابعة الفريق',term:'🔄 نهاية الترم'};
 const SB_S=[['edu','التعليم',['td_edu','plan60','qx','follow','pts','rep']],['adm','الإدارة',['td_adm','stu','grps','cls','reg','anns']],['act','الأنشطة والمحتوى',['td_act','free','pq','pl','pld','live','events']],['own','المالك',['td_own','set','usr','team','term']]];
@@ -805,7 +869,7 @@ function sbCollapse(){const c=document.body.classList.toggle('sbc');try{localSto
 function bellBtn(){const n=repNew(S.u);return `<button class="btn bell" onclick="bellOpen()" aria-label="الإشعارات">🔔${n?`<span class="bd">${n}</span>`:''}</button>`}
 function bellOpen(){const u=DB.users[S.u],R=(u.reps||[]).slice(-5).reverse();let l=0;try{l=+(localStorage.getItem('l2g:rs:'+S.u)||0)}catch(e){}
   wClose();const m=document.createElement('div');m.id='wmod';m.className='wmod';m.onclick=e=>{if(e.target===m)wClose()};
-  m.innerHTML=`<div role="dialog" aria-modal="true"><button class="chip" style="float:left" onclick="wClose()">✕ إغلاق</button><h3 style="margin:.2rem 0 .6rem">🔔 الإشعارات</h3>${R.length?R.map(r=>`<button class="vrow" style="margin:.3rem 0" onclick="wClose();go('reps')"><span>🧾 تقرير بتاريخ ${new Date(r.at).toLocaleDateString('ar-EG')}</span>${r.at>l?'<span class="tag ok">جديد</span>':''}</button>`).join(''):'<p class="muted">لا توجد إشعارات.</p>'}</div>`;
+  m.innerHTML=`<div role="dialog" aria-modal="true"><button class="chip" style="float:left" onclick="wClose()">✕ إغلاق</button><h3 style="margin:.2rem 0 .6rem">🔔 الإشعارات</h3>${R.length?R.map(r=>`<button class="vrow" style="margin:.3rem 0" onclick="wClose();go('reps')"><span>🧾 تقرير بتاريخ ${new Date(r.at).toLocaleDateString(LCx())}</span>${r.at>l?'<span class="tag ok">جديد</span>':''}</button>`).join(''):'<p class="muted">لا توجد إشعارات.</p>'}</div>`;
   document.body.appendChild(m)}
 /* dashboards */
 function stuKpis(){const u=S.u&&DB.users[S.u];if(!u)return '';const st=ptsStats(S.u),a=attStat(ev(S.u)),p=a.pct==null?0:a.pct;
@@ -819,7 +883,7 @@ function repBuild(k){const u=DB.users[k],e=ev(k),R=u.reps||[],since=R.length?R[R
   const c={p:0,l:0,a:0},days=Object.keys(e.att||{}).filter(d=>d>=sd);days.forEach(d=>{const v=attV(e.att[d]);if(c[v]!=null)c[v]++});
   const pt=(e.pts||[]).filter(x=>x.t>=since),earn=pt.filter(x=>x.k==='earn'||x.k==='try').reduce((n,x)=>n+x.n,0);
   return {since,att:{n:days.length,p:c.p,l:c.l,a:c.a},earn,bal:ptsStats(k).bal,ex:exList(k).filter(r=>r.d>=sd).map(r=>({t:r.t,pct:exTotal(r).pct})),sc:(e.scores||[]).filter(x=>x.d>=since).map(x=>({l:x.label,v:x.val,m:x.max})),nt:(e.notes||[]).filter(x=>x.vis&&x.text&&x.d>=since).map(x=>x.text)}}
-const fdr=t=>new Date(t).toLocaleDateString('ar-EG');
+const fdr=t=>new Date(t).toLocaleDateString(LCx());
 function repHtml(r){const a=r.att||{n:0};return `<div class="rp"><p class="muted" style="margin:0">الفترة: ${fdr(r.since)} ← ${fdr(r.at||Date.now())}</p><ul><li>🗓️ الحضور: ${a.n?`حضر ${a.p+a.l} من ${a.n} حصة${a.l?` (منها ${a.l} تأخير)`:''}${a.a?` · غاب ${a.a}`:''}`:'لا يوجد تسجيل في الفترة'}</li><li>⭐ نقاط الفترة: +${r.earn||0} · الرصيد الحالي: ${r.bal||0}</li>${(r.ex||[]).length?`<li>📝 الامتحانات: ${r.ex.map(x=>`${esc(x.t)} ${x.pct}%`).join('، ')}</li>`:''}${(r.sc||[]).length?`<li>🎯 الدرجات: ${r.sc.map(x=>`${esc(x.l)} ${x.v}/${x.m}`).join('، ')}</li>`:''}${(r.nt||[]).map(x=>`<li>💬 ${esc(x)}</li>`).join('')}</ul>${r.c?`<div class="note"><b>تعليق المدرس:</b><br>${esc(r.c).replace(/\n/g,'<br>')}</div>`:''}</div>`}
 function repText(r,u){const a=r.att||{n:0};return [`تقرير ${u.n} — Learn 2 Go`,`الفترة: ${fdr(r.since)} ← ${fdr(r.at)}`,a.n?`الحضور: حضر ${a.p+a.l} من ${a.n} حصة${a.a?' · غاب '+a.a:''}`:'الحضور: لا يوجد تسجيل',`نقاط الفترة: +${r.earn||0} · الرصيد: ${r.bal||0}`,...(r.ex||[]).length?['الامتحانات: '+r.ex.map(x=>x.t+' '+x.pct+'%').join('، ')]:[],...(r.sc||[]).length?['الدرجات: '+r.sc.map(x=>x.l+' '+x.v+'/'+x.m).join('، ')]:[],...(r.nt||[]).map(x=>'ملاحظة: '+x),...(r.c?['تعليق المدرس: '+r.c]:[])].join('\n')}
 function aRep(){
@@ -834,7 +898,47 @@ function repSend(u,r){const gen=u.g==='gen',ph=gen?(u.ph||u.parPh):(u.parPh||u.p
 function repPub(){const k=S.rk,u=DB.users[k];if(!u)return;const r=repBuild(k);r.id=Date.now().toString(36);r.at=Date.now();r.c=$$v('rcm').trim();(u.reps=u.reps||[]).push(r);S.rpub={k,r};stampBy('rep:'+k);rs()}
 function repsView(){const u=DB.users[S.u];try{localStorage.setItem('l2g:rs:'+S.u,Date.now())}catch(e){}
   const R=((u&&u.reps)||[]).slice().reverse();let cur='';
-  return `<h2>🧾 تقاريري</h2><p class="muted">كل تقرير يغطي الفترة من التقرير السابق إلى تاريخه.</p>${R.length?R.map(r=>{const mo=new Date(r.at).toLocaleDateString('ar-EG',{month:'long',year:'numeric'}),h=mo!==cur?`<h3 class="sbg" style="font-size:.95rem;letter-spacing:0;margin-top:1rem">${mo}</h3>`:'';cur=mo;return h+`<div class="card"><div class="row"><b>تقرير ${fdr(r.at)}</b><button class="chip noprint" onclick="window.print()">🖨️ طباعة</button></div>${repHtml(r)}</div>`}).join(''):'<div class="card muted">لا توجد تقارير بعد. سيصلك إشعار 🔔 عند نشر أول تقرير.</div>'}`}
+  return `<h2>🧾 تقاريري</h2><p class="muted">كل تقرير يغطي الفترة من التقرير السابق إلى تاريخه.</p>${R.length?R.map(r=>{const mo=new Date(r.at).toLocaleDateString(LCx(),{month:'long',year:'numeric'}),h=mo!==cur?`<h3 class="sbg" style="font-size:.95rem;letter-spacing:0;margin-top:1rem">${mo}</h3>`:'';cur=mo;return h+`<div class="card"><div class="row"><b>تقرير ${fdr(r.at)}</b><button class="chip noprint" onclick="window.print()">🖨️ طباعة</button></div>${repHtml(r)}</div>`}).join(''):'<div class="card muted">لا توجد تقارير بعد. سيصلك إشعار 🔔 عند نشر أول تقرير.</div>'}`}
+
+/* ===== pro dashboards ===== */
+const dayKey=t=>new Date(t).toISOString().slice(0,10);
+const canTab=t=>{const rl=S.rl||'owner';return rl==='owner'||SB_S.some(x=>x[2].includes(t)&&((rl==='admin'&&x[0]==='adm')||(rl==='teacher'&&x[0]==='edu')||(rl==='coord'&&x[0]==='act')))};
+function series(kind,days,keys){const out=[],now=new Date();now.setHours(12,0,0,0);
+  for(let i=days-1;i>=0;i--){const d=new Date(now.getTime()-i*864e5);out.push({k:dayKey(d),d,v:0})}
+  const ix={};out.forEach((o,i)=>ix[o.k]=i);
+  keys.forEach(k=>{const e=ev(k);if(kind==='att')Object.keys(e.att||{}).forEach(d=>{const i=ix[d];if(i!=null){const v=attV(e.att[d]);if(v==='p'||v==='l')out[i].v++}});else(e.pts||[]).forEach(x=>{if(x.k==='earn'||x.k==='try'){const i=ix[dayKey(x.t)];if(i!=null)out[i].v+=x.n}})});
+  return out}
+const sumV=a=>a.reduce((n,x)=>n+x.v,0);
+const dlt=(c,p)=>p?`<span class="dl2 ${c>=p?'up':'dn'}">${c>=p?'▲':'▼'} ${Math.abs(Math.round((c-p)/p*100))}%</span>`:'<span class="dl2">—</span>';
+function areaChart(pts,col){const W=600,H=220,B=26,n=pts.length,mx=Math.max(1,...pts.map(p=>p.v)),x=i=>20+(W-40)*(n>1?i/(n-1):.5),y=v=>H-B-(H-B-20)*v/mx,c=pts.map((p,i)=>[x(i),y(p.v)]);
+  let d='M'+c[0][0]+' '+c[0][1];for(let i=1;i<n;i++){const a=c[i-1],b=c[i],m=(a[0]+b[0])/2;d+=` C${m} ${a[1]} ${m} ${b[1]} ${b[0]} ${b[1]}`}
+  const step=Math.ceil(n/6),grid=[0,.25,.5,.75,1].map(g=>`<line x1="20" x2="${W-20}" y1="${y(mx*g)}" y2="${y(mx*g)}" stroke="var(--bd)" stroke-dasharray="3 5"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img"><defs><linearGradient id="cgf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".45"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${d} L${c[n-1][0]} ${H-B} L${c[0][0]} ${H-B} Z" fill="url(#cgf)" class="cfill"/><path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" pathLength="1" class="cline"/>${pts.map((p,i)=>`<circle cx="${c[i][0]}" cy="${c[i][1]}" r="${n>40?2:4}" fill="${col}"><title>${p.d.toLocaleDateString(LCx())}: ${p.v}</title></circle>${i%step===0?`<text x="${c[i][0]}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${p.d.getDate()}/${p.d.getMonth()+1}</text>`:''}`).join('')}<text x="20" y="14" font-size="11" fill="var(--mute)">${mx}</text></svg>`}
+const segBtn=(k,list,cur)=>`<div class="seg">${list.map(o=>`<button class="${String(cur)===String(o[0])?'on':''}" onclick="S.${k}=${typeof o[0]==='number'?o[0]:`'${o[0]}'`};render()">${o[1]}</button>`).join('')}</div>`;
+const greet=()=>new Date().getHours()<12?'صباح الخير':'مساء الخير';
+function newMenu(){const L=[['👤','إضافة طالب','stu'],['🧾','كتابة تقرير','rep'],['📢','إعلان جديد','anns'],['📖','حصة جديدة','plan60']].filter(x=>canTab(x[2]));wClose();const m=document.createElement('div');m.id='wmod';m.className='wmod';m.onclick=e=>{if(e.target===m)wClose()};
+  m.innerHTML=`<div role="dialog" aria-modal="true"><button class="chip" style="float:left" onclick="wClose()">✕</button><h3 style="margin:.2rem 0 .6rem">＋ جديد</h3>${L.map(x=>`<button class="vrow" style="margin:.3rem 0" onclick="wClose();go('admin',{tab:'${x[2]}',editSessNo:null,aerr:'',cf:null})"><span>${x[0]} ${x[1]}</span><span class="muted">›</span></button>`).join('')}</div>`;document.body.appendChild(m)}
+function deskStaff(){
+  const rl=S.rl||'owner',U=Object.entries(DB.users).filter(([k,u])=>!u.archived),keys=U.map(x=>x[0]),days=+S.dp||30,kind=S.dm||'att',now=Date.now();
+  const A=series('att',days*2,keys),P=series('pts',days*2,keys),ac=sumV(A.slice(days)),ap=sumV(A.slice(0,days)),pc=sumV(P.slice(days)),pp=sumV(P.slice(0,days)),cur=(kind==='att'?A:P).slice(days);
+  const nw=newCount()||0,rg=+(regBadge().replace(/\D/g,'')||0),pl=+(plcBadge().replace(/\D/g,'')||0),ex=U.filter(([k,u])=>u.g==='gen'&&u.exp&&u.exp-now<=15*864e5).length;
+  const due=U.filter(([k,u])=>{const r=u.reps||[];return !r.length||now-r[r.length-1].at>30*864e5});
+  const need=[[nw,'📥',nw+' تسليمات تنتظر التصحيح','follow','افتح'],[ex,'⏳',ex+' اشتراكات جنرال تنتهي خلال 15 يوم أو انتهت','stu','تابع'],[rg,'🆕',rg+' طلبات تسجيل جديدة','reg','راجع'],[pl,'🧪',pl+' اختبارات مستوى قيد المراجعة','pl','راجع'],[due.length,'🧾',due.length+' طلاب مستحق لهم تقرير',"rep",'اكتب']].filter(x=>x[0]>0&&canTab(x[3]));
+  const top=U.map(([k,u])=>[u.n,ptsStats(k).mo]).sort((a,b)=>b[1]-a[1]).slice(0,5),tm=Math.max(1,...top.map(x=>x[1]));
+  const pr=U.filter(x=>/^prep/.test(x[1].g)).length,sc=U.filter(x=>/^sec/.test(x[1].g)).length,ge=U.filter(x=>x[1].g==='gen').length,tot=pr+sc+ge||1,seg=[[pr,'#0F1B3D','Middle School'],[sc,'#C9A24B','Secondary / High'],[ge,'#3FA796','General English']],C=251.2;let cu=0;
+  const arcs=seg.map(x=>{const l=C*x[0]/tot,r=`<circle class="dg" r="40" cx="50" cy="50" fill="none" stroke="${x[1]}" stroke-width="14" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${-cu}" transform="rotate(-90 50 50)"/>`;cu+=l;return r}).join('');
+  return `<div class="dtop"><div><h2 style="margin:0">${greet()}، ${RL_N[rl]||''} 👋</h2><div class="muted">${new Date().toLocaleDateString(LCx(),{weekday:'long',day:'numeric',month:'long'})}</div></div><input class="dsr" placeholder="🔍 ابحث عن طالب…" value="${esc(S.q||'')}" onchange="S.q=this.value.trim();render()"><button class="btn pri" onclick="newMenu()">＋ جديد</button></div>
+  <div class="dgrid"><div class="dl"><div class="dcard"><div class="dhd"><b>${kind==='att'?'حضور الطلاب':'نقاط الطلاب'}</b><div class="dctl">${segBtn('dm',[['att','الحضور'],['pts','النقاط']],kind)}${segBtn('dp',[[7,'7 أيام'],[30,'30 يوم'],[90,'90 يوم']],days)}</div></div>${areaChart(cur,kind==='att'?'#C9A24B':'#3FA796')}</div>
+  <div class="kp"><div class="kpc"><small>🗓️ حضور الفترة</small><b>${ac}</b>${dlt(ac,ap)}</div><div class="kpc"><small>⭐ نقاط الفترة</small><b>${pc}</b>${dlt(pc,pp)}</div><div class="kpc"><small>👥 الطلاب النشطون</small><b>${U.length}</b><span class="dl2">${pr+sc} أكاديمي · ${ge} جنرال</span></div><div class="kpc"><small>📥 بانتظار التصحيح</small><b>${nw}</b><span class="dl2">${nw?'يحتاج متابعة':'لا شيء'}</span></div></div></div>
+  <div class="dcard dr"><b>محتاج منك النهارده</b>${need.length?need.map(x=>`<div class="need"><span class="ni">${x[1]}</span><span class="nt">${x[2]}</span><button class="chip" onclick="go('admin',{tab:'${x[3]}',editSessNo:null,aerr:'',cf:null${x[3]==='rep'&&due[0]?`,rk:'${due[0][0]}',rg:'',rpub:null`:''}})">${x[4]}</button></div>`).join(''):'<p class="muted" style="margin:1rem 0">كل شيء تمام ✅</p>'}</div></div>
+  <div class="dbot"><div class="dcard"><b>توزيع الطلاب</b><div class="dsh"><svg viewBox="0 0 100 100" class="dn"><circle r="40" cx="50" cy="50" fill="none" stroke="var(--bd)" stroke-width="14"/>${arcs}<text x="50" y="55" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor">${U.length}</text></svg><div style="flex:1">${seg.map(x=>`<div class="lg2"><i style="background:${x[1]}"></i><span dir="ltr">${x[2]}</span><b>${x[0]}</b></div>`).join('')}</div></div></div>
+  <div class="dcard"><b>أفضل الطلاب هذا الشهر</b>${top.length?top.map(x=>`<div class="bar"><span class="bn">${esc(x[0])}</span><span class="bt"><i style="width:${Math.round(x[1]/tm*100)}%"></i></span><b>${x[1]}</b></div>`).join(''):'<p class="muted">لا توجد بيانات</p>'}</div></div>`}
+function deskStu(){const u=S.u&&DB.users[S.u];if(!u)return '';const days=+S.dp||30,kind=S.dm||'att',st=ptsStats(S.u),a=attStat(ev(S.u)),p=a.pct==null?0:a.pct,A=series('att',days*2,[S.u]),P=series('pts',days*2,[S.u]),cur=(kind==='att'?A:P).slice(days),nr=repNew(S.u),ex=exList(S.u).slice(-5),gn=u.g==='gen';
+  const nx=[];if(nr)nx.push(['🧾',nr+' تقرير جديد','reps','افتح']);if(gn&&S.xd!=null&&S.xd<=15)nx.push(['⏳',S.xp?'انتهى اشتراكك':'اشتراكك ينتهي بعد '+S.xd+' يوم','',null]);
+  return `<div class="dgrid"><div class="dl"><div class="dcard"><div class="dhd"><b>${kind==='att'?'حضورك':'نقاطك'}</b><div class="dctl">${segBtn('dm',[['att','الحضور'],['pts','النقاط']],kind)}${segBtn('dp',[[7,'7 أيام'],[30,'30 يوم'],[90,'90 يوم']],days)}</div></div>${areaChart(cur,kind==='att'?'#C9A24B':'#3FA796')}</div>
+  <div class="kp"><div class="kpc ringc"><svg viewBox="0 0 100 100" class="ring"><circle r="42" cx="50" cy="50" fill="none" stroke="var(--bd)" stroke-width="9"/><circle class="rg" r="42" cx="50" cy="50" fill="none" stroke="var(--cor)" stroke-width="9" stroke-linecap="round" style="--v:${p}" transform="rotate(-90 50 50)"/><text x="50" y="56" text-anchor="middle" font-size="20" font-weight="800" fill="currentColor">${a.pct==null?'—':p+'%'}</text></svg><small>نسبة الحضور</small></div><div class="kpc"><small>⭐ رصيد النقاط</small><b>${st.bal}</b></div><div class="kpc"><small>📅 نقاط الشهر</small><b>${st.mo}</b></div><div class="kpc"><small>🏅 المستوى</small><b style="font-size:1.2rem">${esc(String(st.lv))}</b></div></div></div>
+  <div class="dcard dr"><b>الجاي ليك</b>${nx.length?nx.map(x=>`<div class="need"><span class="ni">${x[0]}</span><span class="nt">${x[1]}</span>${x[3]?`<button class="chip" onclick="go('${x[2]}')">${x[3]}</button>`:''}</div>`).join(''):''}${nextCard()}</div></div>
+  <div class="dbot"><div class="dcard"><b>آخر اختباراتك</b>${ex.length?ex.map(r=>{const q=exTotal(r).pct;return `<div class="bar"><span class="bn">${esc(r.t)}</span><span class="bt"><i style="width:${q}%"></i></span><b>${q}%</b></div>`}).join(''):'<p class="muted">لا توجد اختبارات بعد.</p>'}</div></div>`}
 function dash(){
   if(!S.u)return login();
   const p=getP(),u=DB.users[S.u];
@@ -845,7 +949,7 @@ function dash(){
   const scores=e.scores.slice().reverse();
   return `<h2>أهلًا ${esc(u.n)} 👋</h2>
   <div class="muted">كود الطالب: <span class="en">${esc(u.code||S.u)}</span> · ${esc(gname(u.g))}${u.grp?' · '+esc(u.grp):''}${p.style?' · أسلوب التعلم: '+R2[p.style]:''}</div>
-  ${stuKpis()}${genCard()}${verBanner()}${attNote()}${liveCard()}${schedCard()}${eventsCard()}${chalCard()}${ptsCard()}${nextCard()}${fbCard()}${installCard()}${hardCard()}${S.u&&DB.users[S.u].g==='gen'?'':lessonLinks()}${myTables()}${statsView()}${myRecord()}
+  ${deskStu()}${genCard()}${verBanner()}${attNote()}${liveCard()}${schedCard()}${eventsCard()}${chalCard()}${ptsCard()}${nextCard()}${fbCard()}${installCard()}${hardCard()}${S.u&&DB.users[S.u].g==='gen'?'':lessonLinks()}${myTables()}${statsView()}${myRecord()}
   <div class="card" style="margin-top:1rem"><h3>ملاحظات المدرس</h3>${ns.length?ns.map(n=>`<div style="border-top:2px dashed var(--bd);padding:.5rem 0"><span class="muted">${fd(n.d)}</span> ${n.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join(' ')}<p dir="auto" style="margin:.3rem 0 0">${esc(n.text)}</p></div>`).join(''):'<p class="muted">لا توجد ملاحظات بعد.</p>'}</div>
   ${DB.settings.showDashAnn?live().slice(0,5).map(annCard).join(''):''}
   <div class="grid" style="margin-top:1rem">
@@ -891,7 +995,7 @@ function admin(){if(S.mustPw)return mustPwView();
   ${(rl==='owner'&&(!lb||Date.now()-lb>7*24*H))?`<div class="note" style="border-color:var(--bad)">⚠️ لم تأخذ نسخة احتياطية JSON منذ أكثر من أسبوع. افتح الإعدادات ← النسخ الاحتياطي.</div>`:''}
   ${SEC.length>1?`<div class="tabs admt">${SEC.map(x=>`<button class="btn ${x===cur?'pri':''}" onclick="S.tab='${x[2][0]}';S.editSessNo=null;S.aerr='';S.cf=null;render()">${x[1]}</button>`).join('')}</div>`:''}
   <div class="tabs admt">${T.map(t=>`<button class="chip ${S.tab===t[0]?'on':''}" style="font-size:1.05rem;padding:.35rem 1rem" onclick="S.tab='${t[0]}';S.editSessNo=null;S.aerr='';S.cf=null;render()">${t[1]}${t[0]==='follow'?`<span id="subn">${newCount()?' ('+newCount()+')':''}</span>`:''}</button>`).join('')}</div>
-  ${HINT[S.tab]?`<p class="muted" style="margin:.5rem 0">${HINT[S.tab]}</p>`:''}${/^td_/.test(S.tab)?staffKpis():''}${S.tab==='rep'?aRep():S.tab==='qx'?aQx():S.tab==='follow'?aFollow():S.tab==='grps'?aGrps(false):S.tab==='free'?aFree():S.tab==='pq'?aPq():S.tab==='rel'?aRel():S.tab==='term'?aTerm():S.tab==='events'?aEvents():/^td_/.test(S.tab)?aToday():S.tab==='live'?aLive():S.tab==='pts'?aPts():S.tab==='team'?aTeam():S.tab==='usr'?aUsr():S.tab==='pl'?aPlc(false):S.tab==='pld'?aPlc(true):S.tab==='reg'?aReg():S.tab==='subs'?aSubs():S.tab==='plan60'?aPlans():S.tab==='stu'?aStu():S.tab==='cls'?aSheet():S.tab==='exams'?aExams():S.tab==='bank'?aBank():S.tab==='anns'?aAnns():S.tab==='tbl'?aTables():aSet()}`;
+  ${HINT[S.tab]?`<p class="muted" style="margin:.5rem 0">${HINT[S.tab]}</p>`:''}${/^td_/.test(S.tab)?deskStaff():''}${S.tab==='rep'?aRep():S.tab==='qx'?aQx():S.tab==='follow'?aFollow():S.tab==='grps'?aGrps(false):S.tab==='free'?aFree():S.tab==='pq'?aPq():S.tab==='rel'?aRel():S.tab==='term'?aTerm():S.tab==='events'?aEvents():/^td_/.test(S.tab)?aToday():S.tab==='live'?aLive():S.tab==='pts'?aPts():S.tab==='team'?aTeam():S.tab==='usr'?aUsr():S.tab==='pl'?aPlc(false):S.tab==='pld'?aPlc(true):S.tab==='reg'?aReg():S.tab==='subs'?aSubs():S.tab==='plan60'?aPlans():S.tab==='stu'?aStu():S.tab==='cls'?aSheet():S.tab==='exams'?aExams():S.tab==='bank'?aBank():S.tab==='anns'?aAnns():S.tab==='tbl'?aTables():aSet()}`;
 }
 
 // ---- Admin Tab 1: Unified 60-Session Manager + Full Per-Session Content Editor ----
@@ -923,7 +1027,7 @@ const DAYN=['الأحد','الإثنين','الثلاثاء','الأربعاء',
 function whenStr(s){
   const d=s.at?new Date(s.at):(s.date?new Date(s.date+'T00:00:00'):null);
   if(!d||isNaN(d))return 'الموعد لم يُحدد بعد';
-  return DAYN[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+(s.at?' · '+d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'');
+  return DAYN[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+(s.at?' · '+d.toLocaleTimeString(LCx(),{hour:'numeric',minute:'2-digit'}):'');
 }
 function sessState(s){
   if(s.done)return ['done','✅ تمت'];
@@ -1015,7 +1119,7 @@ const TCOL=[['#16a34a','أخضر'],['#eab308','أصفر'],['#dc2626','أحمر']
 const TTYPE={text:'نص',num:'رقم',date:'تاريخ وساعة',status:'حالة',lesson:'رابط لحصة'};
 const tbl=id=>(DB.tables||[]).find(t=>t.id===id);
 const tvis=t=>t.vis==='all'||(!!S.u&&DB.users[S.u]&&t.vis===DB.users[S.u].g)||(!!S.t&&true);
-function tDate(ms){if(!ms)return '';const d=new Date(+ms);return isNaN(d)?'':DAYN[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+' · '+d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}
+function tDate(ms){if(!ms)return '';const d=new Date(+ms);return isNaN(d)?'':DAYN[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+' · '+d.toLocaleTimeString(LCx(),{hour:'numeric',minute:'2-digit'})}
 function toLocalIn(ms){if(!ms)return '';const d=new Date(+ms),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())}
 const stChip=(c,v)=>{const o=(c.opts||[]).find(x=>x.l===v);return v?`<span class="tag" style="background:${TCOL[(o?o.c:4)%5][0]};color:#fff;border-color:transparent">${esc(v)}</span>`:''};
 function tCell(c,v){
@@ -1544,7 +1648,7 @@ function aReg(){
     const wTest=waLink(r.parPh||r.ph,`اختبار تحديد المستوى لـ ${r.n} (10 دقائق تقريباً):\n${siteUrl()}?place=${pid}`);
     const enrolled=r.st==='enrolled';
     return `<div class="card"><div class="row"><b>${me}</b><span class="tag ${cl}">${sl}</span></div>
-    <p class="muted" style="margin:.3rem 0">${esc(gname(r.g))} · سن: ${esc(r.age||'-')} · ${esc(r.country||'')} ${esc(r.city||'')} · ${new Date(r.t||0).toLocaleDateString('ar-EG')}</p>
+    <p class="muted" style="margin:.3rem 0">${esc(gname(r.g))} · سن: ${esc(r.age||'-')} · ${esc(r.country||'')} ${esc(r.city||'')} · ${new Date(r.t||0).toLocaleDateString(LCx())}</p>
     <p style="margin:.3rem 0">ولي الأمر: ${esc(r.par||'-')} · <span dir="ltr">${esc(r.parPh||'')}</span>${r.ph?' · الطالب: <span dir="ltr">'+esc(r.ph)+'</span>':''}<br>أنسب وقت: ${esc(r.when||'-')}${r.src?' · المصدر: '+esc(r.src):''}${r.note?'<br>ملاحظات: '+esc(r.note):''}</p>
     ${r.test?`<p>📝 الاختبار: <b>${r.test.score} / ${r.test.total}</b></p>`:''}${r.pay?`<p>💰 دُفع: <b>${esc(r.pay.amt)}</b> · ${esc(r.pay.method)}${r.pay.by?' · سجّله: '+esc(r.pay.by.n):''}</p>`:''}
     ${enrolled?`<div class="note">✓ تمت إضافته كطالب بكود ${esc(r.code||'')}</div>`:`<div class="row" style="gap:.4rem;flex-wrap:wrap">
@@ -1721,7 +1825,7 @@ function ptsCard(){
   <div style="height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin:.4rem 0"><div style="width:${st.pct}%;height:100%;background:var(--ind)"></div></div><div class="muted">${st.nx?'باقي '+(st.nx[0]-st.tot)+' نقطة للمستوى '+st.nx[1]:'وصلت لأعلى مستوى 🎉'}</div>
   <p style="margin:.5rem 0">هذا الأسبوع: <b>${st.wk}</b> · هذا الشهر: <b>${st.mo}</b> · الترم: <b>${st.term}</b>${st.wk||st.prev?' · عن الأسبوع الماضي: <b>'+(st.imp>=0?'+':'')+st.imp+'</b>':''}${rk&&st.wk>0?'<br>ترتيبك الأسبوعي: '+rk.w+' من '+rk.n:''}</p>
   ${st.badges.length?`<p>${st.badges.map(b=>`<span class="tag ok">${b}</span>`).join(' ')}</p>`:''}${st.streak?`<p class="muted" style="margin:.2rem 0">🔥 مواظبة: ${st.streak} حصص متتالية</p>`:''}
-  <details><summary>آخر النقاط</summary>${rec.map(x=>`<div class="muted" style="margin:.2rem 0">${x.n>0?'+':''}${x.n} · ${esc(x.r||'')} · ${new Date(x.t).toLocaleDateString('ar-EG')}</div>`).join('')}</details></div>`;
+  <details><summary>آخر النقاط</summary>${rec.map(x=>`<div class="muted" style="margin:.2rem 0">${x.n>0?'+':''}${x.n} · ${esc(x.r||'')} · ${new Date(x.t).toLocaleDateString(LCx())}</div>`).join('')}</details></div>`;
 }
 
 // ================= today screen, search, live sessions =================
@@ -1875,7 +1979,7 @@ function result(){
   if(!S.rres){if(!S.rreq){S.rreq=true;cloudResultGet(S.rid).then(v=>{S.rres=v||{none:true};render()}).catch(()=>{S.rres={none:true};render()})}return `<div class="card" style="max-width:560px;margin:2rem auto;text-align:center">جارٍ تحميل التقرير…</div>`}
   const r=S.rres;if(r.none)return `<div class="card" style="max-width:560px;margin:2rem auto;text-align:center"><h2>التقرير غير موجود</h2><p class="muted">الرابط غير صحيح أو اتحذف.</p></div>`;
   const wa=waNum();
-  return `<div class="card" style="max-width:680px;margin:1.5rem auto"><h2 style="margin-top:0">تقرير اختبار تحديد المستوى</h2><p class="muted">${esc(r.n||'')} · ${new Date(r.at||0).toLocaleDateString('ar-EG')}</p>
+  return `<div class="card" style="max-width:680px;margin:1.5rem auto"><h2 style="margin-top:0">تقرير اختبار تحديد المستوى</h2><p class="muted">${esc(r.n||'')} · ${new Date(r.at||0).toLocaleDateString(LCx())}</p>
   <div style="font-size:2rem;font-weight:800">المستوى: ${esc(r.lv)}</div><p>أسئلة الاختيار: <b>${r.score}/${r.total}</b>${r.w!==''?' · الكتابة: <b>'+esc(r.w)+'/10</b>':''}${r.s!==''?' · التحدث: <b>'+esc(r.s)+'/10</b>':''}</p>
   <p>${Object.entries(r.sk||{}).map(([k,v])=>`<span class="tag">${esc(k)}: ${v[0]}/${v[1]}</span>`).join(' ')}</p>${r.c?`<div class="note">${esc(r.c)}</div>`:''}
   <h3>تفاصيل الإجابات</h3>${(r.items||[]).map((x,i)=>{const ok=x.a===x.c;return `<div style="margin:.5rem 0;padding:.5rem;border:2px solid var(--bd);border-radius:10px"><span class="tag ${ok?'ok':'bad'}">${ok?'✓ صحيحة':'✗ خاطئة'}</span> <b class="en" dir="ltr">${i+1}. ${esc(x.q)}</b><br><span class="en" dir="ltr">إجابته: ${x.a>=0&&x.o[x.a]?esc(x.o[x.a]):'—'}</span><br><span class="en" dir="ltr">الصحيحة: <b>${esc(x.o[x.c]||'')}</b></span>${!ok&&x.ex?`<p class="muted" style="margin:.3rem 0">${esc(x.ex)}</p>`:''}</div>`}).join('')}
@@ -2299,7 +2403,7 @@ function render(){
   if(S.chpw&&S.u){$('#app').innerHTML=chpwView();return}
   const V={reps:repsView,genlv:genLv,home,board,stage,grade,login,dash,style,admin,hard,signup,place,exam,result,free};
   const _in=(S.v==='admin'||S.v==='home'||S.v==='board'||(S.v==='grade'&&S.openSessNo&&S.u)||(S.v==='dash'&&DB.settings.showDashAnn)?'':banner())+gBanner()+(S.v==='admin'&&S.t&&S.tab==='stu'?genDue():'')+V[S.v]();$('#app').innerHTML=shell(_in);
-  popup();guard();navSync();
+  popup();guard();navSync();if(LANG==='en')i18nApply(document.body);
 }
 
 /* ===== Back button: every screen change is a history entry ===== */
