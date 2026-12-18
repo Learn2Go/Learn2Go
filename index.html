@@ -346,7 +346,8 @@ body{padding-bottom:96px}
 .pdot span{display:block;font-size:.72rem;text-align:center;margin-top:.3rem;line-height:1.3}.pdot.cur span{font-weight:800}
 .pmini{display:flex;align-items:center;gap:.6rem;margin-top:.4rem}.pbar{flex:0 0 110px;height:7px;border-radius:7px;background:var(--bd);overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#C9A24B,#E3C375)}.pmini small{color:var(--mute)}
 </style>
-<style id="gc-theme">.lg-go{background:var(--acc);color:#fff;border:0;box-shadow:none}.sba{background:var(--acc);color:#fff;box-shadow:none}
+<style id="gc-theme">.dtabs{display:flex;gap:.2rem;margin:.8rem 0 1rem;border-bottom:1px solid var(--bd);overflow-x:auto}.dtab{background:none;border:0;border-bottom:3px solid transparent;padding:.55rem 1rem;font:inherit;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap}.dtab.on{color:var(--ink);border-color:var(--acc)}.dtab:hover{color:var(--ink)}
+.lg-go{background:var(--acc);color:#fff;border:0;box-shadow:none}.sba{background:var(--acc);color:#fff;box-shadow:none}
 .sbi:hover{background:rgba(79,70,229,.08)}.sbi.on{background:rgba(79,70,229,.12);border-color:rgba(79,70,229,.4);box-shadow:none}
 .seg button.on{background:var(--acc);color:#fff}.bt i,.pbar i{background:var(--acc)}.bd{background:var(--acc);color:#fff}.pdot.vis i{color:#fff}
 .ico{display:inline-flex;vertical-align:middle}.ico svg{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-inline-end:.4em}.ico:last-child svg{margin:0}
@@ -1017,6 +1018,7 @@ ENR.push(
 [/^(·|‹)\s*(.+)$/,(p,t)=>p+' '+T_(t)]
 );
 Object.assign(EN,{'المزيد':'More','دخول / تسجيل':'Sign in / Sign up','مستويات CEFR من A1 إلى C1':'CEFR levels from A1 to C1','تقارير دورية عن تقدمك':'Regular reports on your progress','متابعة مستمرة من المدرسين':'Continuous follow-up from teachers','إعدادات المنصة':'Platform settings','الإعلانات':'Announcements','أسلوب التعلم':'Learning Style'});
+Object.assign(EN,{'تقدمي':'My progress','سجلي':'My record','الرئيسية':'Home','تقاريري':'My reports','تقدمك في الاختبارات':'Your test progress','جوانب للتطوير':'Areas to improve','لسه مفيش بيانات هنا':'No data here yet','أول ما تبدأ حصتك الأولى هيظهر تقدمك هنا.':'Your progress will appear here once you start your first lesson.','افتح':'Open','تقرير جديد':'new report','تقارير جديدة':'new reports','ملاحظات المدرس':'Teacher notes','الدرجات الرقمية':'Numeric grades'});
 function setLang(){LANG=LANG==='en'?'ar':'en';try{localStorage.setItem('l2g:lang',LANG)}catch(e){}applyDir();render();i18nApply(document.body)}
 (function(){let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;if(LANG==='en')i18nApply(document.body);deEmoji(document.body)})}).observe(document.documentElement,{childList:true,subtree:true,characterData:true})})();
 /* ===== glass sidebar, dashboards, reports ===== */
@@ -1107,37 +1109,34 @@ function deskStaff(){
   <div class="dcard dr"><b>محتاج منك النهارده</b>${need.length?need.map(x=>`<div class="need"><span class="ni">${x[1]}</span><span class="nt">${x[2]}</span><button class="chip" onclick="go('admin',{tab:'${x[3]}',editSessNo:null,aerr:'',cf:null${x[3]==='rep'&&due[0]?`,rk:'${due[0][0]}',rg:'',rpub:null`:''}})">${x[4]}</button></div>`).join(''):'<p class="muted" style="margin:1rem 0">كل شيء تمام ✅</p>'}</div></div>
   <div class="dbot"><div class="dcard"><b>توزيع الطلاب</b><div class="dsh"><svg viewBox="0 0 100 100" class="dn"><circle r="40" cx="50" cy="50" fill="none" stroke="var(--bd)" stroke-width="14"/>${arcs}<text x="50" y="55" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor">${U.length}</text></svg><div style="flex:1">${seg.map(x=>`<div class="lg2"><i style="background:${x[1]}"></i><span dir="ltr">${x[2]}</span><b>${x[0]}</b></div>`).join('')}</div></div></div>
   <div class="dcard"><b>أفضل الطلاب هذا الشهر</b>${top.length?top.map(x=>`<div class="bar"><span class="bn">${esc(x[0])}</span><span class="bt"><i style="width:${Math.round(x[1]/tm*100)}%"></i></span><b>${x[1]}</b></div>`).join(''):'<p class="muted">لا توجد بيانات</p>'}</div></div>`}
-function deskStu(){const u=S.u&&DB.users[S.u];if(!u)return '';const days=+S.dp||30,kind=S.dm||'att',st=ptsStats(S.u),a=attStat(ev(S.u)),p=a.pct==null?0:a.pct,A=series('att',days*2,[S.u]),P=series('pts',days*2,[S.u]),cur=(kind==='att'?A:P).slice(days),nr=repNew(S.u),ex=exList(S.u).slice(-5),gn=u.g==='gen';
-  const nx=[];if(nr)nx.push(['🧾',nr+' تقرير جديد','reps','افتح']);if(gn&&S.xd!=null&&S.xd<=15)nx.push(['⏳',S.xp?'انتهى اشتراكك':'اشتراكك ينتهي بعد '+S.xd+' يوم','',null]);
-  return `<div class="dgrid"><div class="dl"><div class="dcard"><div class="dhd"><b>${kind==='att'?'حضورك':'نقاطك'}</b><div class="dctl">${segBtn('dm',[['att','الحضور'],['pts','النقاط']],kind)}${segBtn('dp',[[7,'7 أيام'],[30,'30 يوم'],[90,'90 يوم']],days)}</div></div>${areaChart(cur,kind==='att'?'#4f46e5':'#0d9488')}</div>
-  <div class="kp"><div class="kpc ringc"><svg viewBox="0 0 100 100" class="ring"><circle r="42" cx="50" cy="50" fill="none" stroke="var(--bd)" stroke-width="9"/><circle class="rg" r="42" cx="50" cy="50" fill="none" stroke="var(--cor)" stroke-width="9" stroke-linecap="round" style="--v:${p}" transform="rotate(-90 50 50)"/><text x="50" y="56" text-anchor="middle" font-size="20" font-weight="800" fill="currentColor">${a.pct==null?'—':p+'%'}</text></svg><small>نسبة الحضور</small></div><div class="kpc"><small>⭐ رصيد النقاط</small><b>${st.bal}</b></div><div class="kpc"><small>📅 نقاط الشهر</small><b>${st.mo}</b></div><div class="kpc"><small>🏅 المستوى</small><b style="font-size:1.2rem">${esc(String(st.lv))}</b></div></div></div>
-  <div class="dcard dr"><b>الجاي ليك</b>${nx.length?nx.map(x=>`<div class="need"><span class="ni">${x[0]}</span><span class="nt">${x[1]}</span>${x[3]?`<button class="chip" onclick="go('${x[2]}')">${x[3]}</button>`:''}</div>`).join(''):''}${nextCard()}</div></div>
-  <div class="dbot"><div class="dcard"><b>آخر اختباراتك</b>${ex.length?ex.map(r=>{const q=exTotal(r).pct;return `<div class="bar"><span class="bn">${esc(r.t)}</span><span class="bt"><i style="width:${q}%"></i></span><b>${q}%</b></div>`}).join(''):'<p class="muted">لا توجد اختبارات بعد.</p>'}</div></div>`}
+function dkKpis(){const st=ptsStats(S.u),a=attStat(ev(S.u)),p=a.pct==null?0:a.pct;
+  return `<div class="kp"><div class="kpc ringc"><svg viewBox="0 0 100 100" class="ring"><circle r="42" cx="50" cy="50" fill="none" stroke="var(--bd)" stroke-width="9"/><circle class="rg" r="42" cx="50" cy="50" fill="none" stroke="var(--cor)" stroke-width="9" stroke-linecap="round" style="--v:${p}" transform="rotate(-90 50 50)"/><text x="50" y="56" text-anchor="middle" font-size="20" font-weight="800" fill="currentColor">${a.pct==null?'—':p+'%'}</text></svg><small>نسبة الحضور</small></div><div class="kpc"><small>⭐ رصيد النقاط</small><b>${st.bal}</b></div><div class="kpc"><small>🏅 المستوى</small><b style="font-size:1.2rem">${esc(String(st.lv))}</b></div></div>`}
+function dkChart(){const days=+S.dp||30,kind=S.dm||'att',cur=(kind==='att'?series('att',days*2,[S.u]):series('pts',days*2,[S.u])).slice(days);
+  return `<div class="dcard"><div class="dhd"><b>${kind==='att'?'حضورك':'نقاطك'}</b><div class="dctl">${segBtn('dm',[['att','الحضور'],['pts','النقاط']],kind)}${segBtn('dp',[[7,'7 أيام'],[30,'30 يوم'],[90,'90 يوم']],days)}</div></div>${areaChart(cur,kind==='att'?'#4f46e5':'#0d9488')}</div>`}
+const dkEmpty=()=>'<div class="card" style="text-align:center;padding:1.6rem"><b>لسه مفيش بيانات هنا</b><p class="muted" style="margin:.4rem 0 0">أول ما تبدأ حصتك الأولى هيظهر تقدمك هنا.</p></div>';
+function dashHome(){const u=DB.users[S.u],gn=u.g==='gen',nr=repNew(S.u);
+  return `${nr?`<div class="note" style="margin:.4rem 0 .8rem"><b>${nr} ${nr==1?'تقرير جديد':'تقارير جديدة'}</b> <button class="chip" onclick="go('reps')">افتح</button></div>`:''}${nextCard()}${gn?genCard():lessonLinks()}${dkKpis()}${liveCard()}${schedCard()}${eventsCard()}${hardCard()}${installCard()}`}
+function dashProg(){const p=getP(),u=DB.users[S.u],qs=planKeys(u.g).flatMap(k=>planList(k).filter(x=>shown(x)&&x.pack&&x.pack.quiz&&x.pack.quiz.length).map(x=>({no:x.no,k}))),done=qs.filter(x=>p.done[skey(x.no,x.k)]).length,rows=Object.keys(p.sk||{}).map(k=>{const [r,t]=p.sk[k];return {k,pc:Math.round(r/t*100),r,t}}),weak=rows.slice().sort((a,b)=>a.pc-b.pc)[0],ev1=ev(S.u),hasAny=(ev1.pts&&ev1.pts.length)||Object.keys(ev1.att||{}).length;
+  const prog=qs.length?`<div class="card"><h3>تقدمك في الاختبارات</h3><p style="margin:.3rem 0">أنجزت ${done} من ${qs.length} اختبارات حصص</p><div class="meter"><i style="width:${done/qs.length*100}%"></i></div></div>`:'';
+  const wk=rows.length?`<div class="card" style="background:var(--card2)"><h3>جوانب للتطوير</h3><p style="margin:.3rem 0">${weak.pc<100?`ركّز على <b>${SKL[weak.k]||esc(weak.k)}</b> (${weak.pc}%).`:'ممتاز! كل مهاراتك 100%.'}</p></div>`:'';
+  const sk=rows.length?`<div class="card"><h3>مهاراتك</h3>${rows.map(x=>`<div style="margin-bottom:.8rem"><div class="row"><b>${SKL[x.k]||esc(x.k)}</b><span class="muted">${x.pc}% (${x.r}/${x.t})</span></div><div class="meter"><i class="${x.pc<60?'low':''}" style="width:${x.pc}%"></i></div></div>`).join('')}</div>`:'';
+  const out=(hasAny?dkChart():'')+ptsCard()+statsView()+(prog||wk?`<div class="grid" style="margin-top:1rem">${prog}${wk}</div>`:'')+(sk?`<div style="margin-top:1rem">${sk}</div>`:'')+chalCard();
+  return out.trim()?out:dkEmpty()}
+function dashRec(){const u=DB.users[S.u],e=ev(S.u),lv=LV[e.level],r=(e.ratings||[])[(e.ratings||[]).length-1],ns=(e.notes||[]).filter(n=>n.vis).slice().reverse(),scores=(e.scores||[]).slice().reverse();
+  const notes=ns.length?`<div class="card" style="margin-top:1rem"><h3>ملاحظات المدرس</h3>${ns.map(n=>`<div style="border-top:2px dashed var(--bd);padding:.5rem 0"><span class="muted">${fd(n.d)}</span> ${n.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join(' ')}<p dir="auto" style="margin:.3rem 0 0">${esc(n.text)}</p></div>`).join('')}</div>`:'';
+  const lc=lv?`<div class="card"><h3>مستواي</h3><p style="font-size:1.4rem;margin:.3rem 0"><span class="tag">${lv[0]}</span> <span class="en">${lv[1]}</span> · ${lv[2]}</p>${(u.levelHistory||[]).length?`<div class="muted" style="font-size:.85rem;margin-top:.4rem">آخر تحديث: ${fd(u.levelHistory[u.levelHistory.length-1].d)}</div>`:''}</div>`:'',rc=r?`<div class="card"><h3>آخر تقييم · ${fd(r.d)}</h3>${Object.keys(RK).filter(k=>r.s[k]).map(k=>`<div class="row"><span>${RK[k]}</span><span class="st">${stars(r.s[k])}</span></div>`).join('')}</div>`:'';
+  const lvl=(lc||rc)?`<div class="grid" style="margin-top:1rem">${lc}${rc}</div>`:'';
+  const sc=scores.length?`<div class="card" style="margin-top:1rem"><h3>الدرجات الرقمية</h3>${scores.map(x=>`<div class="row" style="border-top:2px dashed var(--bd);padding:.45rem 0"><div><b>${esc(x.label)}</b> <span class="muted">(${fd(x.d)})</span></div><span class="tag ok">${esc(x.val)} / ${esc(x.max)}</span></div>`).join('')}</div>`:'';
+  const ann=DB.settings.showDashAnn?live().slice(0,5).map(annCard).join(''):'';
+  const out=myRecord()+notes+lvl+sc+myTables()+ann;
+  return (out.trim()?out:dkEmpty())+fbCard()}
 function dash(){
   if(!S.u)return login();
-  const p=getP(),u=DB.users[S.u];
-  const quizSessions=planKeys(u.g).flatMap(k=>planList(k).filter(x=>shown(x)&&x.pack&&x.pack.quiz&&x.pack.quiz.length).map(x=>({no:x.no,k})));
-  const done=quizSessions.filter(x=>p.done[skey(x.no,x.k)]).length;
-  const rows=Object.keys(p.sk).map(k=>{const [r,t]=p.sk[k];return {k,pc:Math.round(r/t*100),r,t}}),weak=rows.slice().sort((a,b)=>a.pc-b.pc)[0];
-  const e=ev(S.u),lv=LV[e.level],r=e.ratings[e.ratings.length-1],ns=e.notes.filter(n=>n.vis).slice().reverse();
-  const scores=e.scores.slice().reverse();
-  return `<h2>أهلًا ${esc(u.n)} 👋</h2>
-  <div class="muted">كود الطالب: <span class="en">${esc(u.code||S.u)}</span> · ${esc(gname(u.g))}${u.grp?' · '+esc(u.grp):''}${p.style?' · أسلوب التعلم: '+R2[p.style]:''}</div>
-  ${deskStu()}${genCard()}${verBanner()}${attNote()}${liveCard()}${schedCard()}${eventsCard()}${chalCard()}${ptsCard()}${nextCard()}${fbCard()}${installCard()}${hardCard()}${S.u&&DB.users[S.u].g==='gen'?'':lessonLinks()}${myTables()}${statsView()}${myRecord()}
-  <div class="card" style="margin-top:1rem"><h3>ملاحظات المدرس</h3>${ns.length?ns.map(n=>`<div style="border-top:2px dashed var(--bd);padding:.5rem 0"><span class="muted">${fd(n.d)}</span> ${n.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join(' ')}<p dir="auto" style="margin:.3rem 0 0">${esc(n.text)}</p></div>`).join(''):'<p class="muted">لا توجد ملاحظات بعد.</p>'}</div>
-  ${DB.settings.showDashAnn?live().slice(0,5).map(annCard).join(''):''}
-  <div class="grid" style="margin-top:1rem">
-    <div class="card"><h3>تقدمك</h3><p style="margin:.3rem 0">أنجزت ${done} من ${quizSessions.length} اختبارات حصص</p><div class="meter"><i style="width:${quizSessions.length?done/quizSessions.length*100:0}%"></i></div></div>
-    <div class="card" style="background:#F0D58C;color:#1e1b4b"><h3>🌱 جوانب للتطوير</h3><p style="margin:.3rem 0">${weak?(weak.pc<100?`ركّز على <b>${SKL[weak.k]||esc(weak.k)}</b> (${weak.pc}%).`:'ممتاز! كل مهاراتك 100%.'):'أنهِ أول اختبار لتظهر لك نقاط الضعف.'}</p></div>
-  </div>
-  <h2>مهاراتك</h2><div class="card">${rows.length?rows.map(x=>`<div style="margin-bottom:.8rem"><div class="row"><b>${SKL[x.k]||esc(x.k)}</b><span class="muted">${x.pc}% (${x.r}/${x.t})</span></div><div class="meter"><i class="${x.pc<60?'low':''}" style="width:${x.pc}%"></i></div></div>`).join(''):'<span class="muted">لا توجد بيانات بعد.</span>'}</div>
-  <h2>مستواي والدرجات والملاحظات</h2><div class="grid">
-    <div class="card"><h3>مستواي</h3>${lv?`<p style="font-size:1.4rem;margin:.3rem 0"><span class="tag">${lv[0]}</span> <span class="en">${lv[1]}</span> · ${lv[2]}</p>`:'<p class="muted">لم يحدد المدرس مستواك بعد.</p>'}${u.levelHistory.length?`<div class="muted" style="font-size:.85rem;margin-top:.4rem">آخر تحديث: ${fd(u.levelHistory[u.levelHistory.length-1].d)}</div>`:''}</div>
-    <div class="card"><h3>آخر تقييم${r?' · '+fd(r.d):''}</h3>${r?Object.keys(RK).filter(k=>r.s[k]).map(k=>`<div class="row"><span>${RK[k]}</span><span class="st">${stars(r.s[k])}</span></div>`).join(''):'<p class="muted">لا يوجد تقييم بعد.</p>'}</div>
-  </div>
-  <div class="card" style="margin-top:1rem"><h3>الدرجات الرقمية (تسميع / اختبارات / امتحانات)</h3>${scores.length?scores.map(sc=>`<div class="row" style="border-top:2px dashed var(--bd);padding:.45rem 0"><div><b>${esc(sc.label)}</b> <span class="muted">(${fd(sc.d)})</span></div><span class="tag ok">${esc(sc.val)} / ${esc(sc.max)}</span></div>`).join(''):'<p class="muted">لا توجد درجات مسجلة بعد.</p>'}</div>
-  `;
-}
+  const u=DB.users[S.u],t=S.dtab||'home',nr=repNew(S.u),p=getP();
+  const tb=(k,l)=>`<button class="dtab ${t===k?'on':''}" ${t===k?'aria-current="page"':''} onclick="S.dtab='${k}';render()">${l}</button>`;
+  return `<h2 style="margin-bottom:.2rem">أهلًا ${esc(u.n)}</h2><div class="muted"><span class="en">${esc(u.lc||u.code||S.u)}</span> · ${esc(gname(u.g))}${u.grp?' · '+esc(u.grp):''}${p.style?' · أسلوب التعلم: '+R2[p.style]:''}</div>
+  <div class="dtabs">${tb('home','الرئيسية')}${tb('prog','تقدمي')}${tb('rec','سجلي')}<button class="dtab" onclick="go('reps')">تقاريري${nr?` <span class="bd">${nr}</span>`:''}</button></div>
+  ${verBanner()}${attNote()}${t==='prog'?dashProg():t==='rec'?dashRec():dashHome()}`}
 
 const QZ=[
   ['How do you like to learn a new topic?','كيف تحب أن تتعلم موضوعًا جديدًا؟',[['V','Look at a chart or a map','أنظر إلى مخطط أو خريطة'],['A','Listen to an explanation','أستمع إلى شرح'],['K','Do an experiment','أقوم بتجربة']]],
@@ -2839,18 +2838,11 @@ function reportText(k,forStudent){
 const openWa=(ph,text)=>window.open(`https://wa.me/${ph}?text=${encodeURIComponent(text)}`,'_blank','noopener');
 function shareReport(){openWa('',reportText(S.u,true))}
 function myRecord(){
-  const k=S.u,u=DB.users[k],e=ev(k),s=attStat(e),m=today().slice(0,7),p=payInfo(k,m),L=exList(k);
-  const hw=(DB.hw||[]).filter(h=>h.g===u.g&&h.due>=today()).sort((a,b)=>a.due.localeCompare(b.due));
-  const days=Object.keys(e.att||{}).sort().slice(-12).reverse();
-  const units=mastery(L,r=>r.unit);
-  return `<h2>سجلي</h2><div class="grid">
-    <div class="card"><h3>الواجبات المطلوبة</h3>${hw.length?hw.map(h=>`<div class="srow"><div dir="auto">${esc(h.t)}</div><span class="muted">التسليم: ${esc(h.due)}</span></div>`).join(''):'<p class="muted">لا توجد واجبات حالية.</p>'}</div>
-    <div class="card"><h3>الحضور والغياب</h3><p>${attLine(k)}</p>${days.map(d=>{const v=attV(e.att[d]);return `<span class="tag att-${v}" style="margin:.15rem"><span dir="ltr">${d.slice(5)}</span> ${ATT[v][0]}</span>`}).join('')}</div></div>
-  <h2>مؤشر التطور الأكاديمي</h2>${L.length?`<div class="grid"><div class="card"><h3>الدرجات مقابل المجموعة</h3>${chart(L)}</div>
-    <div class="card"><h3>إتقان مهارات الامتحان</h3>${bars(mastery(L,(r,s)=>SKX[s]))}</div>
-    ${units.length?`<div class="card"><h3>إتقان الوحدات</h3>${bars(units)}</div>`:''}</div>`:'<div class="card"><p class="muted">سيظهر هنا تقدمك بعد رصد أول امتحان.</p></div>'}
-  <div class="card" style="margin-top:1rem"><h3>تقرير ولي الأمر</h3><pre class="report">${esc(reportText(k,true))}</pre><button class="btn ok" onclick="shareReport()">📲 إرسال على واتساب</button></div>`;
-}
+  const k=S.u,u=DB.users[k],e=ev(k),L=exList(k),hw=(DB.hw||[]).filter(h=>h.g===u.g&&h.due>=today()).sort((a,b)=>a.due.localeCompare(b.due)),days=Object.keys(e.att||{}).sort().slice(-12).reverse(),units=mastery(L,r=>r.unit);
+  const c1=hw.length?`<div class="card"><h3>الواجبات المطلوبة</h3>${hw.map(h=>`<div class="srow"><div dir="auto">${esc(h.t)}</div><span class="muted">التسليم: ${esc(h.due)}</span></div>`).join('')}</div>`:'',c2=days.length?`<div class="card"><h3>الحضور والغياب</h3><p>${attLine(k)}</p>${days.map(d=>{const v=attV(e.att[d]);return `<span class="tag att-${v}" style="margin:.15rem"><span dir="ltr">${d.slice(5)}</span> ${ATT[v][0]}</span>`}).join('')}</div>`:'';
+  const g=(c1||c2)?`<div class="grid" style="margin-top:1rem">${c1}${c2}</div>`:'';
+  const pr=L.length?`<h3 style="margin:1.2rem 0 .5rem">مؤشر التطور الأكاديمي</h3><div class="grid"><div class="card"><h3>الدرجات مقابل المجموعة</h3>${chart(L)}</div><div class="card"><h3>إتقان مهارات الامتحان</h3>${bars(mastery(L,(r,s)=>SKX[s]))}</div>${units.length?`<div class="card"><h3>إتقان الوحدات</h3>${bars(units)}</div>`:''}</div>`:'';
+  return g+pr}
 
 
 // ===== timed test, writing task, speaking task, submissions, student stats =====
@@ -3029,7 +3021,7 @@ function statsView(){
   const k=S.u,p=getP(),T=ev(k).tasks||{},items=[];
   Object.entries(p.done||{}).forEach(([key,v])=>{if(valid(v,k,key)&&v.t)items.push({key,type:'اختبار',pc:Math.round(v.r/v.t*100),txt:v.r+'/'+v.t,d:v.d||0})});
   Object.entries(T).forEach(([key,m])=>{if(!valid(m,k,key))return;if(m.w!=null)items.push({key,type:'كتابة',pc:m.w*10,txt:m.w+'/10',d:m.d});if(m.s!=null)items.push({key,type:'تحدث',pc:m.s*10,txt:m.s+'/10',d:m.d})});
-  items.sort((a,b)=>a.d-b.d);
+  items.sort((a,b)=>a.d-b.d);if(!items.length)return '';
   const avg=t=>{const L=items.filter(x=>!t||x.type===t);return L.length?Math.round(L.reduce((a,x)=>a+x.pc,0)/L.length)+'%':'—'};
   return `<h2>📊 إحصائية درجاتي</h2><div class="grid kpis">${[['المتوسط العام',avg()],['الاختبارات',avg('اختبار')],['الكتابة',avg('كتابة')],['التحدث',avg('تحدث')]].map(x=>`<div class="card kpi"><span class="muted">${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
   <div class="card" style="margin-top:1rem">${items.length?`<div class="cols" dir="ltr">${items.slice(-10).map(x=>`<div class="col"><span>${x.pc}%</span><i class="${x.pc<60?'low':''}" style="height:${Math.max(4,x.pc)}px"></i></div>`).join('')}</div><p class="muted">آخر النتائج (الأقدم على اليسار)</p>
